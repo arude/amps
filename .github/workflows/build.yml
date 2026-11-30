@@ -1,0 +1,57 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      # One failing toolchain should not hide the state of the others.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux / GCC
+            os: ubuntu-latest
+            cxx: g++
+          - name: Linux / Clang
+            os: ubuntu-latest
+            cxx: clang++
+          - name: Windows / MSVC
+            os: windows-latest
+          - name: macOS / AppleClang
+            os: macos-latest
+            cxx: clang++
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Provides CMake 4.2 or newer and Ninja on every platform.
+      - uses: lukka/get-cmake@latest
+
+      # Ninja on Windows needs the MSVC environment set up first.
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        shell: bash
+        run: |
+          args=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug)
+          if [ -n "${{ matrix.cxx }}" ]; then
+            args+=(-DCMAKE_CXX_COMPILER=${{ matrix.cxx }})
+          fi
+          cmake "${args[@]}"
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Smoke test
+        shell: bash
+        run: ./build/amps${{ runner.os == 'Windows' && '.exe' || '' }}
