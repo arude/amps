@@ -103,6 +103,24 @@ jobs:
           cpack="$(dirname "$(command -v cmake)")/cpack"
           cd build && "$cpack" -G ${{ matrix.generator }} -B packages
 
+      # amps links its dependencies statically and ships nothing to build
+      # against, so a header or library in a package means some dependency's
+      # install rules came back on.
+      - if: runner.os == 'Linux'
+        name: Check the package holds no headers or libraries
+        run: |
+          case "${{ matrix.generator }}" in
+            DEB) files=$(dpkg-deb -c build/packages/*.deb | awk '{ print $NF }') ;;
+            RPM) files=$(rpm -qlp build/packages/*.rpm) ;;
+          esac
+          echo "$files"
+          # Fedora's rpmbuild adds /usr/lib/.build-id links to the binary.
+          found=$(echo "$files" | grep -E '/(include|lib|lib64)/' | grep -v '/lib/\.build-id/' || true)
+          if [ -n "$found" ]; then
+            echo "::error::The package contains headers or libraries: $found"
+            exit 1
+          fi
+
       - if: matrix.generator == 'DEB'
         name: Install, run and remove
         run: |

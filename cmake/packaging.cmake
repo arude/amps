@@ -13,11 +13,7 @@
 
 # ---- What goes in ----
 
-# The amps component alone, as one package; see the install rules in
-# CMakeLists.txt. The fields are build directory, project, component, and where
-# in the package to install it. Monolithic, or CPack would find the other
-# components that the dependencies install into and offer them as features.
-set(CPACK_INSTALL_CMAKE_PROJECTS "${PROJECT_BINARY_DIR};${PROJECT_NAME};amps;/")
+# Whatever the install rules in CMakeLists.txt install, as a single package.
 set(CPACK_MONOLITHIC_INSTALL ON)
 set(CPACK_STRIP_FILES ON)
 

@@ -1,0 +1,35 @@
+CLI11 2.7.2: install the C++20 module only when CLI11 is installed at all.
+
+Every other install rule in CLI11 is behind CLI11_INSTALL or
+CLI11_FULL_INSTALL, which are off when CLI11 is a subproject. The rule for the
+module library is not, so amps, which builds the module, installed
+libCLI11_Module.a and CLI11.cppm beside itself and into its packages. This puts
+that rule behind the same condition as the rest. Upstream main has the same
+unconditional rule.
+
+Applied by CPMAddPackage in CMakeLists.txt.
+
+--- a/src/modules/CMakeLists.txt
++++ b/src/modules/CMakeLists.txt
+@@ -31,11 +31,13 @@
+ add_library(CLI11::CLI11_Module ALIAS CLI11_Module)
+ 
+ # Installation
+-install(
+-  TARGETS CLI11_Module
+-  EXPORT ${PROJECT_NAME}Targets
+-  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+-  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+-          FILE_SET CXX_MODULES
+-          DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/CLI11/src/modules)
++if(CLI11_INSTALL OR CLI11_FULL_INSTALL)
++  install(
++    TARGETS CLI11_Module
++    EXPORT ${PROJECT_NAME}Targets
++    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
++    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
++    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
++            FILE_SET CXX_MODULES
++            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/CLI11/src/modules)
++endif()

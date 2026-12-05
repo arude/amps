@@ -47,10 +47,6 @@ cpack -G RPM    # Needs rpmbuild.
 cpack -G WIX    # Needs the wix .NET tool, version 6, and its UI extension.
 ```
 
-A hand-run install should name the amps component, or it also installs headers
-and libraries from some of the dependencies:
-`cmake --install build --component amps`.
-
 The [package workflow](.github/workflows/package.yml) builds all three on the
 oldest supported releases, installs and runs each one, and uninstalls it
 again. It runs on pull requests that touch the build or packaging. To release,
