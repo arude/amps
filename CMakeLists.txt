@@ -2,9 +2,11 @@ cmake_minimum_required(VERSION 4.2)
 
 # ---- Project ----
 
+# Three components, because the Windows installer requires them: MSI product
+# versions are major.minor.build. The release tag is v followed by this.
 project(
   amps
-  VERSION 0.1
+  VERSION 0.1.0
   LANGUAGES CXX
 )
 
@@ -93,3 +95,31 @@ target_compile_options(amps PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissi
 target_compile_definitions(amps PRIVATE AMPS_VERSION="${PROJECT_VERSION}"
                                          $<$<BOOL:${amps_cli11_module}>:AMPS_CLI11_MODULE>)
 target_link_libraries(amps PRIVATE libarude ${amps_cli11_target})
+
+# ---- Install ----
+
+include(GNUInstallDirs)
+
+# Everything amps installs is in the amps component. The dependencies come in
+# through CPM as subprojects, and some of them, pugixml and jsoncpp among them,
+# install their headers and static libraries whatever the parent project wants.
+# The packages take the amps component alone, so none of that reaches them. An
+# install run by hand should name it too: cmake --install build --component amps
+install(TARGETS amps RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT amps)
+
+# On Windows the documents go at the top of the install directory, beside bin,
+# where someone browsing Program Files would look. Elsewhere they go where the
+# distribution keeps them, /usr/share/doc/amps.
+if(WIN32)
+  set(amps_doc_dir .)
+else()
+  set(amps_doc_dir ${CMAKE_INSTALL_DOCDIR})
+endif()
+install(FILES LICENSE LICENSING.md README.md DESTINATION ${amps_doc_dir} COMPONENT amps)
+
+# The MSVC runtime DLLs go beside amps.exe, so the installed program runs on a
+# machine without the Visual C++ Redistributable. Elsewhere this installs
+# nothing: the Linux packages depend on the distribution's runtime instead.
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_COMPONENT amps)
+include(InstallRequiredSystemLibraries)
