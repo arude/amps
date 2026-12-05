@@ -21,6 +21,43 @@ headers. Configure prints which one it chose.
 cmake -S . -B build -G Ninja && cmake --build build && ./build/amps
 ```
 
+## Installing
+
+Each release on the [releases page](https://github.com/arude/amps/releases)
+has three installers:
+
+- **Ubuntu 24.04 or newer:** `sudo apt install ./amps_<version>_amd64.deb`
+- **Fedora 44 or newer:** `sudo dnf install ./amps-<version>-1.fc44.x86_64.rpm`
+- **Windows 10 or newer:** run `amps-<version>-win64.msi`. It installs to
+  `Program Files\amps` and puts amps on the `PATH`.
+
+They do not update themselves; install the next release over the last.
+
+## Packaging
+
+The installers are built by CPack from the build directory, one generator at a
+time. Each Linux package depends on the library versions of the system that
+built it, so it installs on that release and newer ones only.
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build
+cd build
+cpack -G DEB    # Needs dpkg-deb and dpkg-shlibdeps.
+cpack -G RPM    # Needs rpmbuild.
+cpack -G WIX    # Needs the wix .NET tool, version 6, and its UI extension.
+```
+
+A hand-run install should name the amps component, or it also installs headers
+and libraries from some of the dependencies:
+`cmake --install build --component amps`.
+
+The [package workflow](.github/workflows/package.yml) builds all three on the
+oldest supported releases, installs and runs each one, and uninstalls it
+again. It runs on pull requests that touch the build or packaging. To release,
+set the version in `CMakeLists.txt`, then push a tag `v` followed by it, such
+as `v0.1.0`. The workflow attaches the three installers to a draft release,
+which is published by hand once it has been checked.
+
 ## Documentation
 
 Doxygen alone produces the full HTML site; Graphviz only adds diagrams:
