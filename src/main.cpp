@@ -12,14 +12,27 @@
 
 #include <cstdio>
 
-auto main() -> int
+import cli11;
+
+auto main(const int argc, char** argv) -> int
 {
+  auto app = CLI::App{"Advanced Media Playlist System", "amps"};
+  app.set_version_flag("--version", AMPS_VERSION);
+
   try
   {
+    app.parse(argc, argv);
+
     auto session = arude::log_session::start(arude::log_config{});
     ARUDE_LOGI("amps", "amps {} starting", AMPS_VERSION);
     ARUDE_LOGI("amps", "amps shutting down");
     return 0;
+  }
+  catch(const CLI::ParseError& error)
+  {
+    // Also how --help and --version end: CLI11 throws to stop parsing, and
+    // exit() prints what was asked for and returns 0 for those two.
+    return app.exit(error);
   }
   catch(const arude::exception<>& error)
   {

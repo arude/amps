@@ -5,7 +5,9 @@ Advanced Media Playlist System
 ## Building
 
 Requires CMake 4.2 or newer, Ninja, and a C++23-capable toolchain. The first
-configure downloads libarude and its dependencies through CPM.
+configure downloads libarude, CLI11 and their dependencies through CPM. CLI11
+is imported as a C++20 module, which is one reason the generator has to be
+Ninja: Makefiles cannot scan module dependencies.
 
 ```sh
 cmake -S . -B build -G Ninja && cmake --build build && ./build/amps
