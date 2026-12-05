@@ -1,0 +1,188 @@
+name: package
+
+# Builds the three installers, installs each one on a clean runner to check it
+# works, and for a version tag attaches all three to a draft GitHub release.
+# Nothing is published from here: the draft waits until someone has looked at
+# it and published it by hand.
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - CMakeLists.txt
+      - cmake/**
+      - packaging/**
+      - .github/workflows/package.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+
+    defaults:
+      run:
+        shell: bash
+
+    strategy:
+      # One broken installer should not hide the state of the other two.
+      fail-fast: false
+      matrix:
+        include:
+          # A Linux package installs on the release it was built on and later
+          # ones, so each is built on the oldest release it is meant for.
+          # Ubuntu 24.04 covers 26.04 too.
+          - name: deb / Ubuntu 24.04
+            os: ubuntu-24.04
+            generator: DEB
+            extension: deb
+          - name: rpm / Fedora 44
+            os: ubuntu-latest
+            container: fedora:44
+            generator: RPM
+            extension: rpm
+          - name: msi / Windows
+            os: windows-latest
+            generator: WIX
+            extension: msi
+
+    steps:
+      # The Fedora image has no compiler. git is for CPM, which clones the
+      # dependencies, and lets checkout make a real repository.
+      - if: matrix.container
+        name: Install build tools
+        run: dnf install -y gcc-c++ ninja-build git rpm-build
+
+      - uses: actions/checkout@v4
+
+      # Provides CMake 4.2 or newer and Ninja on every platform.
+      - uses: lukka/get-cmake@latest
+
+      # Ninja on Windows needs the MSVC environment set up first.
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      # Pinned, because the UI extension must match the tool's version
+      # exactly. WiX 6 rather than 7, which refuses to run until its
+      # maintenance-fee EULA has been accepted.
+      - if: runner.os == 'Windows'
+        name: Install WiX
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 6.0.2
+          $tools = Join-Path $env:USERPROFILE .dotnet\tools
+          Add-Content $env:GITHUB_PATH $tools
+          & (Join-Path $tools wix) extension add --global WixToolset.UI.wixext/6.0.2
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      # The release tag has to name the version the packages carry, or the
+      # files on the release page would contradict it.
+      - if: startsWith(github.ref, 'refs/tags/')
+        name: Check the tag against the project version
+        run: |
+          version=$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' build/CMakeCache.txt)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the project version $version"
+            exit 1
+          fi
+
+      - name: Build
+        run: cmake --build build
+
+      # cpack is taken from beside cmake: on Windows runners a bare cpack can
+      # resolve to Chocolatey's, an unrelated program of the same name.
+      - name: Package
+        run: |
+          cpack="$(dirname "$(command -v cmake)")/cpack"
+          cd build && "$cpack" -G ${{ matrix.generator }} -B packages
+
+      - if: matrix.generator == 'DEB'
+        name: Install, run and remove
+        run: |
+          sudo apt-get install -y ./build/packages/*.deb
+          amps --version
+          sudo apt-get remove -y amps
+          if [ -e /usr/bin/amps ]; then echo "::error::amps is still installed"; exit 1; fi
+
+      - if: matrix.generator == 'RPM'
+        name: Install, run and remove
+        run: |
+          dnf install -y ./build/packages/*.rpm
+          amps --version
+          dnf remove -y amps
+          if [ -e /usr/bin/amps ]; then echo "::error::amps is still installed"; exit 1; fi
+
+      # Also checks what the MSI adds beyond copying amps.exe: the MSVC
+      # runtime beside it, and its directory on the system PATH, both of them
+      # gone again after uninstalling.
+      - if: matrix.generator == 'WIX'
+        name: Install, run and remove
+        shell: pwsh
+        run: |
+          $msi = (Get-Item build/packages/*.msi).FullName
+          $bin = Join-Path $env:ProgramFiles amps\bin
+          function Invoke-Msiexec($action, $log) {
+            $p = Start-Process msiexec -ArgumentList "$action `"$msi`" /qn /l*v $log" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { Get-Content $log -Tail 50; throw "msiexec $action failed: $($p.ExitCode)" }
+          }
+          function Test-OnPath {
+            [Environment]::GetEnvironmentVariable('PATH', 'Machine') -split ';' -contains $bin
+          }
+
+          Invoke-Msiexec /i install.log
+          & (Join-Path $bin amps.exe) --version
+          if ($LASTEXITCODE -ne 0) { throw "amps --version failed: $LASTEXITCODE" }
+          if (-not (Test-Path (Join-Path $bin vcruntime140.dll))) { throw 'The MSVC runtime was not installed' }
+          if (-not (Test-OnPath)) { throw "$bin is not on the system PATH" }
+
+          Invoke-Msiexec /x uninstall.log
+          if (Test-Path $bin) { throw "$bin is still there after uninstalling" }
+          if (Test-OnPath) { throw "$bin is still on the system PATH after uninstalling" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.extension }}
+          path: build/packages/*.${{ matrix.extension }}
+          if-no-files-found: error
+
+      # The generators leave their own logs, WiX's in particular, which say
+      # far more than CPack's summary of a failure.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.extension }}-logs
+          path: build/packages/_CPack_Packages/**/*.log
+          if-no-files-found: ignore
+
+  release:
+    name: draft release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: package
+    runs-on: ubuntu-latest
+
+    # The only job that writes, and only to create the draft.
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+
+      # A draft is not found by its tag, so running this again makes a second
+      # draft rather than updating the first; delete the old one by hand.
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" packages/* \
+            --draft --verify-tag --generate-notes --title "amps ${GITHUB_REF_NAME#v}"
