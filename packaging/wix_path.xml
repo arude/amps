@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Puts amps on the system PATH, so it runs from any console as it does on
+  Linux. CPack patches this into the component it generates for bin/amps.exe,
+  so the entry is installed and removed together with the file. CPack fails
+  the build if the component Id below stops matching.
+-->
+<CPackWiXPatch>
+  <CPackWiXFragment Id="CM_CP_bin.amps.exe">
+    <Environment
+        Id="AmpsPath"
+        Name="PATH"
+        Value="[INSTALL_ROOT]bin"
+        Action="set"
+        Part="last"
+        Permanent="no"
+        System="yes"/>
+  </CPackWiXFragment>
+</CPackWiXPatch>

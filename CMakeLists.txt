@@ -123,3 +123,7 @@ install(FILES LICENSE LICENSING.md README.md DESTINATION ${amps_doc_dir} COMPONE
 set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
 set(CMAKE_INSTALL_SYSTEM_RUNTIME_COMPONENT amps)
 include(InstallRequiredSystemLibraries)
+
+# ---- Packaging ----
+
+include(cmake/packaging.cmake)
