@@ -1,0 +1,123 @@
+name: loc
+
+# Reusable rather than triggered by itself: docs.yml calls it, so one count
+# feeds the run summary, the page on the published site and the README badges.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  count:
+    name: lines of code
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cloc
+        run: sudo apt-get update && sudo apt-get install -y cloc
+
+      - name: Report versions
+        run: cloc --version
+
+      # C++ only. The headline number is the application in src/; test code
+      # under test/ is a number of its own and never part of it. The checkout
+      # is clean, so counting directories sees tracked files only. Module
+      # interface units are forced to C++ because older cloc does not know
+      # .cppm.
+      #
+      # loc.md is the Doxygen page docs.yml adds to the site; loc.json and
+      # loc-tests.json are what the README badges read from there.
+      - name: Count
+        run: |
+          # cloc reports a missing directory on stdout and still succeeds, which
+          # would land in the tables, so absent ones are dropped first: there
+          # is no test/ yet. With none left there is nothing to count.
+          count() {
+            local format=$1 dirs=() d
+            shift
+            for d in "$@"; do
+              if [ -d "$d" ]; then dirs+=("$d"); fi
+            done
+            if [ ${#dirs[@]} -eq 0 ]; then return 0; fi
+            cloc --quiet --hide-rate --force-lang=C++,cppm \
+              --include-lang='C++,C/C++ Header' "$format" "${dirs[@]}"
+          }
+          # The CSV header is skipped and the total row renamed and bolded.
+          rows() {
+            count --csv "$@" | awk -F, 'NR > 1 {
+              lang = ($2 == "SUM") ? "**Total**" : $2
+              printf "| %s | %s | %s | %s | %s |\n", lang, $1, $3, $4, $5
+            }'
+          }
+          # Files and code lines from the total row, or zero without one.
+          sum() {
+            count --csv "$@" | awk -F, '
+              $2 == "SUM" { files = $1; code = $5 }
+              END { printf "%d | %d", files, code }'
+          }
+          # The badges read SUM.code, which cloc leaves out when it finds no
+          # files at all.
+          json() {
+            local out
+            out=$(count --json "$@")
+            case $out in
+              *'"SUM"'*) printf '%s\n' "$out" ;;
+              *) echo '{"SUM": {"blank": 0, "comment": 0, "code": 0, "nFiles": 0}}' ;;
+            esac
+          }
+          by_language() {
+            local table
+            table=$(rows "$@")
+            if [ -z "$table" ]; then
+              echo "None yet."
+              return
+            fi
+            echo "| Language | Files | Blank | Comment | Code |"
+            echo "| :-- | --: | --: | --: | --: |"
+            echo "$table"
+          }
+
+          mkdir -p loc
+          {
+            echo "| Area | Files | Code |"
+            echo "| :-- | --: | --: |"
+            echo "| **Application (\`src\`)** | $(sum src) |"
+            echo "| Tests (\`test\`), counted apart | $(sum test) |"
+            echo
+            echo "Application by language:"
+            echo
+            by_language src
+            echo
+            echo "Tests by language:"
+            echo
+            by_language test
+          } > tables.md
+
+          {
+            echo "## Lines of code"
+            echo
+            cat tables.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          {
+            echo "# Lines of code {#loc}"
+            echo
+            echo "C++ in the application, with test code counted apart and not"
+            echo "included in its total. Counted by"
+            echo "[cloc](https://github.com/AlDanial/cloc) $(cloc --version)"
+            echo "at commit ${GITHUB_SHA::7}."
+            echo
+            cat tables.md
+          } > loc/loc.md
+
+          json src > loc/loc.json
+          json test > loc/loc-tests.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loc
+          path: loc
+          retention-days: 14

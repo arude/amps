@@ -23,6 +23,15 @@
 import cli11;
 #endif // #if (defined AMPS_CLI11_MODULE)
 
+///
+/// Parses the command line, then runs amps inside a log session.
+///
+/// \param argc Number of entries in argv.
+/// \param argv Command-line arguments, the program name first.
+/// \return 0 on success, and after --help or --version; CLI11's code for a
+///         command line it rejects; 1 when amps fails, with the reason on
+///         stderr.
+///
 auto main(const int argc, char** argv) -> int
 {
   auto app = CLI::App{"Advanced Media Playlist System", "amps"};
