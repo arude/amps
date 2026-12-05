@@ -56,9 +56,14 @@ CPMAddPackage(
 # so that is checked separately. The variable is undocumented, but it is what
 # CMake itself checks, and keying on it rather than on a compiler's name means
 # AppleClang gets the module as soon as CMake can scan with it.
+#
+# GCC 14 has the rule and builds the module, but an optimised build of a file
+# importing it crashes the compiler, with an internal compiler error in
+# ipa_comdats. GCC before 15 therefore takes the headers.
 if(CMAKE_GENERATOR MATCHES "Ninja|Visual Studio"
    AND CMAKE_CXX_SCANDEP_SOURCE
-   AND NOT CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS MATCHES "-NOTFOUND$")
+   AND NOT CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS MATCHES "-NOTFOUND$"
+   AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 15))
   set(amps_cli11_module ON)
 else()
   set(amps_cli11_module OFF)
