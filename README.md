@@ -55,7 +55,7 @@ The [package workflow](.github/workflows/package.yml) builds all three on the
 oldest supported releases, installs and runs each one, and uninstalls it
 again. It runs on pull requests that touch the build or packaging. To release,
 set the version in `CMakeLists.txt`, then push a tag `v` followed by it, such
-as `v0.1.0`. The workflow attaches the three installers to a draft release,
+as `v0.1`. The workflow attaches the three installers to a draft release,
 which is published by hand once it has been checked.
 
 ## Documentation

@@ -2,11 +2,11 @@ cmake_minimum_required(VERSION 4.2)
 
 # ---- Project ----
 
-# Three components, because the Windows installer requires them: MSI product
-# versions are major.minor.build. The release tag is v followed by this.
+# Major and minor only. The release tag is v followed by this, and the package
+# file names carry it.
 project(
   amps
-  VERSION 0.1.0
+  VERSION 0.1
   LANGUAGES CXX
 )
 
