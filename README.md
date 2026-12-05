@@ -1,5 +1,10 @@
 # amps
 
+[![build](https://github.com/arude/amps/actions/workflows/build.yml/badge.svg)](https://github.com/arude/amps/actions/workflows/build.yml)
+[![docs](https://github.com/arude/amps/actions/workflows/docs.yml/badge.svg)](https://arude.github.io/amps/)
+[![lines of code](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Farude.github.io%2Famps%2Floc.json&query=%24.SUM.code&label=lines%20of%20code)](https://arude.github.io/amps/loc.html)
+[![lines of test code](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Farude.github.io%2Famps%2Floc-tests.json&query=%24.SUM.code&label=lines%20of%20test%20code)](https://arude.github.io/amps/loc.html)
+
 Advanced Media Playlist System
 
 ## Building
@@ -14,6 +19,32 @@ headers. Configure prints which one it chose.
 
 ```sh
 cmake -S . -B build -G Ninja && cmake --build build && ./build/amps
+```
+
+## Documentation
+
+Doxygen alone produces the full HTML site; Graphviz only adds diagrams:
+
+```sh
+doxygen
+xdg-open docs/html/index.html
+```
+
+Anything undocumented is written to `docs/warnings.log` rather than stopping the
+run. The log is advisory locally; CI fails the docs job when it is not empty,
+which holds the baseline at zero. The site is uploaded as an artifact on every
+push, and published to [GitHub Pages](https://arude.github.io/amps/) from
+`master` once it passes.
+
+The published site has a [lines-of-code page](https://arude.github.io/amps/loc.html),
+which the README badges read. It counts C++ only: the application in `src`
+makes the headline number, and test code in `test` is a number of its own,
+never included in it. To reproduce the two numbers locally with
+[cloc](https://github.com/AlDanial/cloc):
+
+```sh
+cloc --force-lang=C++,cppm --include-lang='C++,C/C++ Header' src
+cloc --force-lang=C++,cppm --include-lang='C++,C/C++ Header' test
 ```
 
 ## License
