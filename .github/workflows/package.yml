@@ -36,9 +36,14 @@ jobs:
         include:
           # A Linux package installs on the release it was built on and later
           # ones, so each is built on the oldest release it is meant for.
-          # Ubuntu 24.04 covers 26.04 too.
+          # Ubuntu 24.04 covers 26.04 too. Its default GCC 13 lacks C++23
+          # library features libarude uses, such as std::forward_like, so it
+          # builds with the GCC 14 the release also ships. The libstdc++ that
+          # 24.04 installs is GCC 14's, so the package's dependency on it
+          # still holds there.
           - name: deb / Ubuntu 24.04
             os: ubuntu-24.04
+            cxx: g++-14
             generator: DEB
             extension: deb
           - name: rpm / Fedora 44
@@ -80,7 +85,12 @@ jobs:
           & (Join-Path $tools wix) extension add --global WixToolset.UI.wixext/6.0.2
 
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        run: |
+          args=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release)
+          if [ -n "${{ matrix.cxx }}" ]; then
+            args+=(-DCMAKE_CXX_COMPILER=${{ matrix.cxx }})
+          fi
+          cmake "${args[@]}"
 
       # The release tag has to name the version the packages carry, or the
       # files on the release page would contradict it.
