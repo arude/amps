@@ -10,9 +10,18 @@
 #include "arude/log.hpp"
 #include "arude/log_config.hpp"
 
+// CMakeLists.txt decides between CLI11's module and its headers, by whether
+// the toolchain can build modules. The two halves are apart because every
+// include has to come before every import.
+#if !(defined AMPS_CLI11_MODULE)
+  #include <CLI/CLI.hpp>
+#endif // #if !(defined AMPS_CLI11_MODULE)
+
 #include <cstdio>
 
+#if (defined AMPS_CLI11_MODULE)
 import cli11;
+#endif // #if (defined AMPS_CLI11_MODULE)
 
 auto main(const int argc, char** argv) -> int
 {

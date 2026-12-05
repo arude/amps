@@ -42,22 +42,46 @@ CPMAddPackage(
   GIT_TAG master
   OPTIONS "ARUDE_BUILD_BENCHMARKS OFF" "BUILD_TESTING OFF" "ARUDE_CXX_STANDARD ${AMPS_CXX_STANDARD}")
 
-# Command-line parsing, consumed as CLI11's C++20 module (import cli11) rather
-# than its headers. The module is compiled once, so main.cpp does not parse
-# CLI11's headers on every build. Its docs target is off because it is of no
-# use to a consumer; tests and examples are already off for a subproject.
+# Command-line parsing. CLI11 is imported as its C++20 module (import cli11)
+# where the toolchain can build one, so main.cpp does not parse CLI11's headers
+# on every build, and included as headers where it cannot.
+#
+# A module needs its imports scanned before anything is compiled. CMake defines
+# a scanning rule, CMAKE_CXX_SCANDEP_SOURCE, for GCC 14+, Clang 16+ and MSVC,
+# and refuses to configure a module target without one. It never defines one
+# for AppleClang, because Xcode does not ship clang-scan-deps. Clang gets the
+# rule even when clang-scan-deps is missing, as it is from some distributions,
+# so that is checked separately. The variable is undocumented, but it is what
+# CMake itself checks, and keying on it rather than on a compiler's name means
+# AppleClang gets the module as soon as CMake can scan with it.
+if(CMAKE_GENERATOR MATCHES "Ninja|Visual Studio"
+   AND CMAKE_CXX_SCANDEP_SOURCE
+   AND NOT CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS MATCHES "-NOTFOUND$")
+  set(amps_cli11_module ON)
+else()
+  set(amps_cli11_module OFF)
+endif()
+message(STATUS "amps: CLI11 as a C++20 module: ${amps_cli11_module}")
+
+# The docs target is off because it is of no use to a consumer; tests and
+# examples are already off for a subproject.
 CPMAddPackage(
   NAME CLI11
   GITHUB_REPOSITORY CLIUtils/CLI11
   VERSION 2.7.2
-  OPTIONS "CLI11_MODULES ON" "CLI11_BUILD_DOCS OFF")
+  OPTIONS "CLI11_MODULES ${amps_cli11_module}" "CLI11_BUILD_DOCS OFF")
 
-# CLI11 asks only for cxx_std_20, but a compiled module interface is accepted
-# only by a translation unit built at the same standard: clang refuses the
-# import outright when they differ. Build it at ours.
-set_target_properties(CLI11_Module PROPERTIES CXX_STANDARD ${AMPS_CXX_STANDARD}
-                                              CXX_STANDARD_REQUIRED ON
-                                              CXX_EXTENSIONS OFF)
+if(amps_cli11_module)
+  # CLI11 asks only for cxx_std_20, but a compiled module interface is accepted
+  # only by a translation unit built at the same standard: clang refuses the
+  # import outright when they differ. Build it at ours.
+  set_target_properties(CLI11_Module PROPERTIES CXX_STANDARD ${AMPS_CXX_STANDARD}
+                                                CXX_STANDARD_REQUIRED ON
+                                                CXX_EXTENSIONS OFF)
+  set(amps_cli11_target CLI11::Module)
+else()
+  set(amps_cli11_target CLI11::CLI11)
+endif()
 
 # ---- Create executable ----
 
@@ -66,5 +90,6 @@ set_target_properties(amps PROPERTIES CXX_STANDARD ${AMPS_CXX_STANDARD}
                                       CXX_STANDARD_REQUIRED ON
                                       CXX_EXTENSIONS OFF)
 target_compile_options(amps PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissive->")
-target_compile_definitions(amps PRIVATE AMPS_VERSION="${PROJECT_VERSION}")
-target_link_libraries(amps PRIVATE libarude CLI11::Module)
+target_compile_definitions(amps PRIVATE AMPS_VERSION="${PROJECT_VERSION}"
+                                         $<$<BOOL:${amps_cli11_module}>:AMPS_CLI11_MODULE>)
+target_link_libraries(amps PRIVATE libarude ${amps_cli11_target})
