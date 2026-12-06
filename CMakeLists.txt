@@ -112,7 +112,7 @@ endif()
 
 # ---- Create executable ----
 
-add_executable(amps src/main.cpp src/amps.cpp)
+add_executable(amps src/main.cpp src/amps_app.cpp)
 # The include root, which docs/cpp-conventions.md has includes start from.
 target_include_directories(amps PRIVATE src)
 set_target_properties(amps PROPERTIES CXX_STANDARD ${AMPS_CXX_STANDARD}

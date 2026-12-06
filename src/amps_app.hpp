@@ -12,7 +12,7 @@
   #include "amps_gui.hpp"
 #endif // #if (defined AMPS_GUI)
 
-// Only taken by reference here; amps.cpp includes or imports CLI11 itself.
+// Only taken by reference here; amps_app.cpp includes or imports CLI11 itself.
 // CLI11's module exports CLI::App from its global module fragment, so this
 // declares the same class whichever of the two main.cpp uses.
 // NOLINTBEGIN(readability-identifier-naming): CLI11's names, not ours.
@@ -31,7 +31,7 @@ namespace amps
 /// The application. main() sets up the command line, logging and threading,
 /// and hands everything after that to run().
 ///
-class amps final
+class amps_app final
 {
 public:
   ///
