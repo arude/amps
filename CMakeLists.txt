@@ -112,7 +112,7 @@ endif()
 
 # ---- Create executable ----
 
-add_executable(amps src/main.cpp)
+add_executable(amps src/main.cpp src/amps.cpp)
 set_target_properties(amps PROPERTIES CXX_STANDARD ${AMPS_CXX_STANDARD}
                                       CXX_STANDARD_REQUIRED ON
                                       CXX_EXTENSIONS OFF)
@@ -128,6 +128,7 @@ if(AMPS_GUI)
     URI Amps
     QML_FILES src/qml/Main.qml
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/Amps)
+  target_sources(amps PRIVATE src/amps_gui.cpp)
   target_compile_definitions(amps PRIVATE AMPS_GUI)
   target_link_libraries(amps PRIVATE Qt6::Quick)
 endif()
