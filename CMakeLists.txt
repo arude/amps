@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 4.2)
 
 # ---- Project ----
 
+# Major and minor only. The release tag is v followed by this, and the package
+# file names carry it.
 project(
   amps
   VERSION 0.1
@@ -54,22 +56,34 @@ CPMAddPackage(
 # so that is checked separately. The variable is undocumented, but it is what
 # CMake itself checks, and keying on it rather than on a compiler's name means
 # AppleClang gets the module as soon as CMake can scan with it.
+#
+# GCC 14 has the rule and builds the module, but an optimised build of a file
+# importing it crashes the compiler, with an internal compiler error in
+# ipa_comdats. GCC before 15 therefore takes the headers.
 if(CMAKE_GENERATOR MATCHES "Ninja|Visual Studio"
    AND CMAKE_CXX_SCANDEP_SOURCE
-   AND NOT CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS MATCHES "-NOTFOUND$")
+   AND NOT CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS MATCHES "-NOTFOUND$"
+   AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 15))
   set(amps_cli11_module ON)
 else()
   set(amps_cli11_module OFF)
 endif()
 message(STATUS "amps: CLI11 as a C++20 module: ${amps_cli11_module}")
 
-# The docs target is off because it is of no use to a consumer; tests and
-# examples are already off for a subproject.
+# The docs target is off because it is of no use to a consumer; tests, examples
+# and install rules are already off for a subproject. The install rule for the
+# module is not, so it is patched to be; the patch says why.
+#
+# UPDATE_DISCONNECTED because the patch step cannot run twice. Pinned to a tag,
+# the package's git update step would otherwise run on every configure, and the
+# patch step after it would find the patch already applied and fail.
 CPMAddPackage(
   NAME CLI11
   GITHUB_REPOSITORY CLIUtils/CLI11
   VERSION 2.7.2
-  OPTIONS "CLI11_MODULES ${amps_cli11_module}" "CLI11_BUILD_DOCS OFF")
+  OPTIONS "CLI11_MODULES ${amps_cli11_module}" "CLI11_BUILD_DOCS OFF"
+  UPDATE_DISCONNECTED YES
+  PATCHES "${CMAKE_CURRENT_SOURCE_DIR}/cmake/patches/cli11-module-install.patch")
 
 if(amps_cli11_module)
   # CLI11 asks only for cxx_std_20, but a compiled module interface is accepted
@@ -93,3 +107,32 @@ target_compile_options(amps PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissi
 target_compile_definitions(amps PRIVATE AMPS_VERSION="${PROJECT_VERSION}"
                                          $<$<BOOL:${amps_cli11_module}>:AMPS_CLI11_MODULE>)
 target_link_libraries(amps PRIVATE libarude ${amps_cli11_target})
+
+# ---- Install ----
+
+include(GNUInstallDirs)
+
+# Only amps itself is installed. The dependencies are linked in statically and
+# their own install rules are off; .github/workflows/package.yml fails if a
+# package picks up any headers or libraries.
+install(TARGETS amps RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+# On Windows the documents go at the top of the install directory, beside bin,
+# where someone browsing Program Files would look. Elsewhere they go where the
+# distribution keeps them, /usr/share/doc/amps.
+if(WIN32)
+  set(amps_doc_dir .)
+else()
+  set(amps_doc_dir ${CMAKE_INSTALL_DOCDIR})
+endif()
+install(FILES LICENSE LICENSING.md README.md DESTINATION ${amps_doc_dir})
+
+# The MSVC runtime DLLs go beside amps.exe, so the installed program runs on a
+# machine without the Visual C++ Redistributable. Elsewhere this installs
+# nothing: the Linux packages depend on the distribution's runtime instead.
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
+include(InstallRequiredSystemLibraries)
+
+# ---- Packaging ----
+
+include(cmake/packaging.cmake)

@@ -12,14 +12,48 @@ Advanced Media Playlist System
 Requires CMake 4.2 or newer, Ninja, and a C++23-capable toolchain. The first
 configure downloads libarude, CLI11 and their dependencies through CPM.
 
-CLI11 is imported as a C++20 module where the toolchain can build one: GCC 14+,
-Clang 16+ with `clang-scan-deps`, or MSVC, under Ninja. Elsewhere, notably
-Apple's Xcode clang, which ships no `clang-scan-deps`, it falls back to CLI11's
-headers. Configure prints which one it chose.
+CLI11 is imported as a C++20 module where the toolchain can build one: GCC 15+,
+Clang 16+ with `clang-scan-deps`, or MSVC, under Ninja. Elsewhere it falls back
+to CLI11's headers: notably on Apple's Xcode clang, which ships no
+`clang-scan-deps`, and on GCC 14, which crashes compiling an optimised build
+that imports the module. Configure prints which one it chose.
 
 ```sh
 cmake -S . -B build -G Ninja && cmake --build build && ./build/amps
 ```
+
+## Installing
+
+Each release on the [releases page](https://github.com/arude/amps/releases)
+has three installers:
+
+- **Ubuntu 24.04 or newer:** `sudo apt install ./amps_<version>_amd64.deb`
+- **Fedora 44 or newer:** `sudo dnf install ./amps-<version>-1.fc44.x86_64.rpm`
+- **Windows 10 or newer:** run `amps-<version>-win64.msi`. It installs to
+  `Program Files\amps` and puts amps on the `PATH`.
+
+They do not update themselves; install the next release over the last.
+
+## Packaging
+
+The installers are built by CPack from the build directory, one generator at a
+time. Each Linux package depends on the library versions of the system that
+built it, so it installs on that release and newer ones only.
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build
+cd build
+cpack -G DEB    # Needs dpkg-deb and dpkg-shlibdeps.
+cpack -G RPM    # Needs rpmbuild.
+cpack -G WIX    # Needs the wix .NET tool, version 6, and its UI extension.
+```
+
+The [package workflow](.github/workflows/package.yml) builds all three on the
+oldest supported releases, installs and runs each one, and uninstalls it
+again. It runs on pull requests that touch the build or packaging. To release,
+set the version in `CMakeLists.txt`, then push a tag `v` followed by it, such
+as `v0.1`. The workflow attaches the three installers to a draft release,
+which is published by hand once it has been checked.
 
 ## Documentation
 

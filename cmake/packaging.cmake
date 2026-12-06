@@ -1,0 +1,76 @@
+# CPack configuration for the three installers amps is distributed as: a .deb,
+# an .rpm and a Windows .msi. Run cpack from the build directory and choose one
+# with -G:
+#
+#   cpack -G DEB    Needs dpkg-deb and dpkg-shlibdeps.
+#   cpack -G RPM    Needs rpmbuild.
+#   cpack -G WIX    Needs the wix .NET tool and its UI extension.
+#
+# A Linux package records the library versions of the distribution it was
+# built on as its dependencies, and installs on that release and later ones.
+# Build it on the oldest release it is meant for; .github/workflows/package.yml
+# says which releases those are.
+
+# ---- What goes in ----
+
+# Whatever the install rules in CMakeLists.txt install, as a single package.
+set(CPACK_MONOLITHIC_INSTALL ON)
+set(CPACK_STRIP_FILES ON)
+
+# Directories the package creates are 755 whatever the umask of the machine
+# that built it.
+set(CPACK_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
+                                                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+
+# ---- Description ----
+
+set(CPACK_PACKAGE_NAME amps)
+set(CPACK_PACKAGE_VENDOR "Adrian Rudin")
+set(CPACK_PACKAGE_CONTACT "Adrian Rudin <adrian@mav.ch>")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Advanced Media Playlist System")
+set(CPACK_PACKAGE_DESCRIPTION "amps, the Advanced Media Playlist System.")
+set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/arude/amps")
+
+# Without this the install directory carries the version, and an upgrade would
+# install beside the previous version rather than over it.
+set(CPACK_PACKAGE_INSTALL_DIRECTORY amps)
+
+# ---- Debian ----
+
+# The file name is the conventional amps_<version>_<architecture>.deb.
+set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+set(CPACK_DEBIAN_PACKAGE_SECTION video)
+
+# Depends is worked out from the libraries the binary links, by dpkg-shlibdeps.
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+
+# ---- RPM ----
+
+# The file name is the conventional amps-<version>-<release>.<dist>.<arch>.rpm,
+# where dist names the Fedora release it was built for, such as fc44. Requires
+# is filled in by rpmbuild from the libraries the binary links.
+set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
+set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)
+set(CPACK_RPM_PACKAGE_LICENSE AGPL-3.0-or-later)
+
+# CPack's RPM generator does not fall back on CPACK_PACKAGE_DESCRIPTION.
+set(CPACK_RPM_PACKAGE_DESCRIPTION "${CPACK_PACKAGE_DESCRIPTION}")
+
+# ---- Windows Installer ----
+
+# WiX 4 and later, which are .NET tools; the version that builds the release
+# is pinned in .github/workflows/package.yml.
+set(CPACK_WIX_VERSION 4)
+
+# Fixed for all time. Windows Installer recognises an installed amps by it and
+# upgrades it in place; a new one would install beside every earlier version.
+set(CPACK_WIX_UPGRADE_GUID 8282E5B4-228F-4AC1-BE28-A011A5DC93C3)
+
+# The installer shows the licence, and takes it only as .txt or .rtf.
+configure_file("${PROJECT_SOURCE_DIR}/LICENSE" "${PROJECT_BINARY_DIR}/LICENSE.txt" COPYONLY)
+set(CPACK_RESOURCE_FILE_LICENSE "${PROJECT_BINARY_DIR}/LICENSE.txt")
+
+set(CPACK_WIX_PATCH_FILE "${PROJECT_SOURCE_DIR}/packaging/wix_path.xml")
+set(CPACK_WIX_PROPERTY_ARPURLINFOABOUT "${CPACK_PACKAGE_HOMEPAGE_URL}")
+
+include(CPack)
