@@ -24,7 +24,7 @@ class App;
 } // namespace CLI
 // NOLINTEND(readability-identifier-naming)
 
-namespace arude
+namespace amps
 {
 
 ///
@@ -58,4 +58,4 @@ private:
 #endif // #if (defined AMPS_GUI)
 };
 
-} // namespace arude
+} // namespace amps

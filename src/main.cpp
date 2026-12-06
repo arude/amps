@@ -25,18 +25,18 @@ import cli11;
 #endif // #if (defined AMPS_CLI11_MODULE)
 
 ///
-/// Parses the command line, sets up logging, then hands over to arude::amps.
+/// Parses the command line, sets up logging, then hands over to amps::amps.
 ///
 /// \param argc Number of entries in argv.
 /// \param argv Command-line arguments, the program name first.
 /// \return 0 on success, and after --help or --version; CLI11's code for a
 ///         command line it rejects; 1 when amps fails, with the reason on
-///         stderr; otherwise what arude::amps::run() returns.
+///         stderr; otherwise what amps::amps::run() returns.
 ///
 auto main(const int argc, char** argv) -> int
 {
   auto cli = CLI::App{"Advanced Media Playlist System", "amps"};
-  arude::amps::setup_cli(cli);
+  amps::amps::setup_cli(cli);
 
   try
   {
@@ -44,7 +44,7 @@ auto main(const int argc, char** argv) -> int
 
     auto session = arude::log_session::start(arude::log_config{});
     ARUDE_LOGI("amps", "amps {} starting", AMPS_VERSION);
-    auto app = arude::amps{};
+    auto app = amps::amps{};
     const auto result = app.run(argc, argv);
     ARUDE_LOGI("amps", "amps shutting down");
     return result;

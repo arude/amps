@@ -25,7 +25,8 @@ cleaner interface, take the interface.
   concrete type where it is used.
 - Accessors are named for the property — `size()`, `size(std::size_t)`, never
   `get_size()` / `set_size()`.
-- Namespaces are rooted at `arude`; implementation details in `arude::detail`.
+- Namespaces are rooted at `amps`; implementation details in `amps::detail`.
+  `arude` is libarude's, and amps adds nothing to it.
 - Locals in the narrowest scope that works, initialised at declaration.
 - Constants are `constexpr`, declared as "Types and casts" says.
 - Macros are a last resort; `ALL_CAPS_WITH_UNDERSCORES` if unavoidable.
@@ -43,17 +44,17 @@ cleaner interface, take the interface.
   comment saying why they are there:
 
   ```cpp
-  namespace arude
+  namespace amps
   {
 
-  // Only taken by reference here; the full type is in arude/log_config.hpp.
-  struct log_config;
+  // Only taken by reference here; the full type is in playlist.hpp.
+  class playlist;
 
-  } // namespace arude
+  } // namespace amps
   ```
 
 - Order: licence block, `#pragma once`, project includes, third-party includes,
-  standard includes, forward declarations, then the `arude` namespace.
+  standard includes, forward declarations, then the `amps` namespace.
   `.clang-format` sorts within each group; keeping the groups apart is yours.
 - A file that holds more than one class says what it contains in the comment
   after the licence block, so the reader does not have to scan for it.
@@ -261,7 +262,7 @@ inline auto counter::value() const -> std::size_t
   has to.
 
   ```cpp
-  namespace arude
+  namespace amps
   {
 
   inline constexpr auto max_channels = std::size_t{64}; // Namespace scope.
@@ -278,7 +279,7 @@ inline auto counter::value() const -> std::size_t
     return std::clamp(count, floor, max_channels);
   }
 
-  } // namespace arude
+  } // namespace amps
   ```
 
 - `enum class` by default; a plain `enum` only where implicit conversion to the

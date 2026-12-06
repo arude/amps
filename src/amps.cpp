@@ -18,7 +18,7 @@
 import cli11;
 #endif // #if (defined AMPS_CLI11_MODULE)
 
-namespace arude
+namespace amps
 {
 
 ///
@@ -37,4 +37,4 @@ auto amps::run([[maybe_unused]] const int argc, [[maybe_unused]] char** argv) ->
 #endif // #if (defined AMPS_GUI)
 }
 
-} // namespace arude
+} // namespace amps

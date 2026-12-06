@@ -15,7 +15,7 @@
 
 #include <memory>
 
-namespace arude
+namespace amps
 {
 
 ///
@@ -45,4 +45,4 @@ auto amps_gui::run(const int argc, char** argv) -> int
   return QGuiApplication::exec();
 }
 
-} // namespace arude
+} // namespace amps

@@ -17,7 +17,7 @@ class QGuiApplication;
 class QQmlApplicationEngine;
 // NOLINTEND(readability-identifier-naming)
 
-namespace arude
+namespace amps
 {
 
 ///
@@ -57,4 +57,4 @@ private:
   std::unique_ptr<QQmlApplicationEngine> engine_;
 };
 
-} // namespace arude
+} // namespace amps
