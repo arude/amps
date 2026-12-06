@@ -141,6 +141,22 @@ if(AMPS_GUI)
   target_link_libraries(amps PRIVATE Qt6::Quick)
 endif()
 
+# ---- Tests ----
+
+# There is no test suite yet, only smoke tests of the executable. Running it
+# without arguments starts the window when there is one, which nobody closes,
+# so that test needs AMPS_GUI off. --help and --version exercise the CLI11
+# module as well as the build.
+include(CTest)
+
+if(BUILD_TESTING)
+  if(NOT AMPS_GUI)
+    add_test(NAME amps.run COMMAND amps)
+  endif()
+  add_test(NAME amps.help COMMAND amps --help)
+  add_test(NAME amps.version COMMAND amps --version)
+endif()
+
 # ---- Install ----
 
 include(GNUInstallDirs)
