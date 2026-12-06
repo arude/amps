@@ -52,9 +52,15 @@ jobs:
             --xml-pretty -o coverage.xml \
             build
 
+      # Only gcovr's report. Left to itself, the action also runs gcov over
+      # the build tree and searches it for anything named like a report,
+      # which uploads the dependencies' and the system headers' data as well,
+      # and merges a second measurement of amps into the first.
       - uses: codecov/codecov-action@v5
         with:
           files: coverage.xml
+          disable_search: true
+          plugins: noop
           token: ${{ secrets.CODECOV_TOKEN }}
           # Do not fail the build because an upload was rate limited.
           fail_ci_if_error: false
