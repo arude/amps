@@ -17,11 +17,35 @@
   #include <CLI/CLI.hpp>
 #endif // #if !(defined AMPS_CLI11_MODULE)
 
+#if (defined AMPS_GUI)
+  #include <QCoreApplication>
+  #include <QGuiApplication>
+  #include <QObject>
+  #include <QQmlApplicationEngine>
+#endif // #if (defined AMPS_GUI)
+
 #include <cstdio>
 
 #if (defined AMPS_CLI11_MODULE)
 import cli11;
 #endif // #if (defined AMPS_CLI11_MODULE)
+
+#if (defined AMPS_GUI)
+namespace
+{
+
+///
+/// Opens the main window and runs Qt's event loop until it is closed.
+///
+/// \param argc Number of entries in argv.
+/// \param argv Command-line arguments, the program name first.
+/// \return The event loop's exit code: 0 once the window is closed, 1 when
+///         the QML fails to load.
+///
+auto run_window(int argc, char** argv) -> int;
+
+} // namespace
+#endif // #if (defined AMPS_GUI)
 
 ///
 /// Parses the command line, then runs amps inside a log session.
@@ -43,8 +67,13 @@ auto main(const int argc, char** argv) -> int
 
     auto session = arude::log_session::start(arude::log_config{});
     ARUDE_LOGI("amps", "amps {} starting", AMPS_VERSION);
+#if (defined AMPS_GUI)
+    const auto result = run_window(argc, argv);
+#else
+    const auto result = 0;
+#endif // #if (defined AMPS_GUI)
     ARUDE_LOGI("amps", "amps shutting down");
-    return 0;
+    return result;
   }
   catch(const CLI::ParseError& error)
   {
@@ -58,3 +87,31 @@ auto main(const int argc, char** argv) -> int
     return 1;
   }
 }
+
+#if (defined AMPS_GUI)
+namespace
+{
+
+///
+///
+auto run_window(const int argc, char** argv) -> int
+{
+  // QGuiApplication keeps a reference to its argc, so this copy has to
+  // outlive it.
+  auto app_argc = argc;
+  auto app = QGuiApplication{app_argc, argv};
+
+  auto engine = QQmlApplicationEngine{};
+  QObject::connect(
+    &engine,
+    &QQmlApplicationEngine::objectCreationFailed,
+    &app,
+    [] { QCoreApplication::exit(1); },
+    Qt::QueuedConnection);
+  engine.loadFromModule("Amps", "Main");
+
+  return QGuiApplication::exec();
+}
+
+} // namespace
+#endif // #if (defined AMPS_GUI)
