@@ -41,6 +41,11 @@ jobs:
       #
       # --merge-lines counts a line once, covered if any template instance ran
       # it, as libarude's report does.
+      #
+      # --exclude-throw-branches leaves out the branch GCC adds to most calls
+      # for an exception the call might throw. Those almost never run, and
+      # Codecov marks a line down as partial for each one not taken; with them
+      # in, Codecov put amps at 27% where gcovr measured 69%.
       - name: Report
         run: |
           pipx install gcovr
@@ -48,6 +53,7 @@ jobs:
             --exclude '.*/_deps/.*' \
             --exclude 'test/.*' \
             --merge-lines \
+            --exclude-throw-branches \
             --print-summary \
             --xml-pretty -o coverage.xml \
             build

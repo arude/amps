@@ -51,12 +51,13 @@ cmake -S . -B build-coverage -G Ninja -DCMAKE_CXX_COMPILER=g++ \
 cmake --build build-coverage
 ctest --test-dir build-coverage
 gcovr --root . --exclude '.*/_deps/.*' --exclude 'test/.*' \
-  --merge-lines --print-summary --txt build-coverage/coverage.txt build-coverage
+  --merge-lines --exclude-throw-branches --print-summary --txt build-coverage/coverage.txt build-coverage
 ```
 
-Codecov's figure is lower than gcovr's because it also marks down a line whose
-branches were not all taken, which with GCC includes the hidden exception
-edges of most calls. No coverage level is enforced yet.
+Codecov's figure is lower than gcovr's because it also marks down a line where
+only some of its branches were taken. `--exclude-throw-branches` keeps out the
+branches GCC adds to most calls for exceptions that are almost never thrown, so
+only real branches count. No coverage level is enforced yet.
 
 ## Installing
 
