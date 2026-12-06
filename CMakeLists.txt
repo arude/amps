@@ -141,6 +141,38 @@ if(AMPS_GUI)
   target_link_libraries(amps PRIVATE Qt6::Quick)
 endif()
 
+# ---- Coverage ----
+
+# --coverage is understood by both GCC and Clang and emits gcov-format data.
+# Only amps is instrumented; libarude has an option of its own, which is left
+# off because its coverage is measured in its own repository.
+#
+# Once amps runs threads through its own code, add -fprofile-update=atomic, as
+# libarude does: plain counters race, a lost update can leave a line's count
+# negative, and gcovr then refuses the whole report.
+option(AMPS_ENABLE_COVERAGE "Build with coverage instrumentation" OFF)
+
+if(AMPS_ENABLE_COVERAGE)
+  target_compile_options(amps PRIVATE --coverage -O0 -g)
+  target_link_options(amps PRIVATE --coverage)
+endif()
+
+# ---- Tests ----
+
+# There is no test suite yet, only smoke tests of the executable. Running it
+# without arguments starts the window when there is one, which nobody closes,
+# so that test needs AMPS_GUI off. --help and --version exercise the CLI11
+# module as well as the build.
+include(CTest)
+
+if(BUILD_TESTING)
+  if(NOT AMPS_GUI)
+    add_test(NAME amps.run COMMAND amps)
+  endif()
+  add_test(NAME amps.help COMMAND amps --help)
+  add_test(NAME amps.version COMMAND amps --version)
+endif()
+
 # ---- Install ----
 
 include(GNUInstallDirs)

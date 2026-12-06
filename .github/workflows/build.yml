@@ -53,11 +53,6 @@ jobs:
       - name: Build
         run: cmake --build build
 
-      # --help and --version exercise the CLI11 module as well as the build.
-      - name: Smoke test
-        shell: bash
-        run: |
-          amps=./build/amps${{ runner.os == 'Windows' && '.exe' || '' }}
-          "$amps"
-          "$amps" --help
-          "$amps" --version
+      # The smoke tests registered in CMakeLists.txt.
+      - name: Test
+        run: ctest --test-dir build --output-on-failure

@@ -1,6 +1,7 @@
 # amps
 
 [![build](https://github.com/arude/amps/actions/workflows/build.yml/badge.svg)](https://github.com/arude/amps/actions/workflows/build.yml)
+[![coverage](https://codecov.io/gh/arude/amps/graph/badge.svg)](https://codecov.io/gh/arude/amps)
 [![docs](https://github.com/arude/amps/actions/workflows/docs.yml/badge.svg)](https://arude.github.io/amps/)
 [![lines of code](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Farude.github.io%2Famps%2Floc.json&query=%24.SUM.code&label=lines%20of%20code)](https://arude.github.io/amps/loc.html)
 [![lines of test code](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Farude.github.io%2Famps%2Floc-tests.json&query=%24.SUM.code&label=lines%20of%20test%20code)](https://arude.github.io/amps/loc.html)
@@ -26,6 +27,37 @@ the installers do until they deploy it.
 ```sh
 cmake -S . -B build -G Ninja && cmake --build build && ./build/amps
 ```
+
+## Testing
+
+amps has no test suite yet, only smoke tests that run the executable, plain
+and with `--help` and `--version`. They are registered with CTest; the plain
+run is left out when the window is built, since nobody would close it:
+
+```sh
+ctest --test-dir build --output-on-failure
+```
+
+### Measuring coverage
+
+The [coverage workflow](.github/workflows/coverage.yml) measures line coverage
+of amps' own sources with GCC and [gcovr](https://gcovr.com), and uploads it to
+[Codecov](https://codecov.io/gh/arude/amps). libarude, CLI11 and everything
+else fetched into `_deps` are left out. To do the same locally:
+
+```sh
+cmake -S . -B build-coverage -G Ninja -DCMAKE_CXX_COMPILER=g++ \
+  -DCMAKE_BUILD_TYPE=Debug -DAMPS_GUI=OFF -DAMPS_ENABLE_COVERAGE=ON
+cmake --build build-coverage
+ctest --test-dir build-coverage
+gcovr --root . --exclude '.*/_deps/.*' --exclude 'test/.*' \
+  --merge-lines --exclude-throw-branches --print-summary --txt build-coverage/coverage.txt build-coverage
+```
+
+Codecov's figure is lower than gcovr's because it also marks down a line where
+only some of its branches were taken. `--exclude-throw-branches` keeps out the
+branches GCC adds to most calls for exceptions that are almost never thrown, so
+only real branches count. No coverage level is enforced yet.
 
 ## Installing
 
