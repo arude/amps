@@ -46,13 +46,17 @@ class search_model final : public QAbstractListModel
   Q_PROPERTY(QString query READ query WRITE query NOTIFY query_changed)
   /// The sort order: "name", A to Z, or "date_added", newest first.
   Q_PROPERTY(QString order READ order WRITE order NOTIFY order_changed)
+  /// Whether audio entries are shown.
   Q_PROPERTY(bool show_audio READ show_audio WRITE show_audio NOTIFY filter_changed)
+  /// Whether video entries are shown.
   Q_PROPERTY(bool show_video READ show_video WRITE show_video NOTIFY filter_changed)
+  /// Whether playlists are shown.
   Q_PROPERTY(bool show_playlists READ show_playlists WRITE show_playlists NOTIFY filter_changed)
   /// Whether the query is long enough to search with.
   Q_PROPERTY(bool active READ active NOTIFY query_changed)
   /// The number of matches, of which rowCount() may so far show fewer.
   Q_PROPERTY(int match_count READ match_count NOTIFY match_count_changed)
+  /// The shortest query that searches; see min_query_length().
   Q_PROPERTY(int min_query_length READ min_query_length CONSTANT)
 
 public:
@@ -67,23 +71,40 @@ public:
   ///
   explicit search_model(std::span<const media_entry> catalogue);
 
+  /// The number of matches loaded as rows so far; 0 for a child of a row.
   [[nodiscard]] auto rowCount(const QModelIndex& parent) const -> int override;
+  /// A field of a loaded match, by media_role; see media_data().
   [[nodiscard]] auto data(const QModelIndex& index, int role) const -> QVariant override;
+  /// The names of the media roles; see media_role_names().
   [[nodiscard]] auto roleNames() const -> QHash<int, QByteArray> override;
+  /// Whether matches remain that are not rows yet.
   [[nodiscard]] auto canFetchMore(const QModelIndex& parent) const -> bool override;
+  /// Loads up to batch_size more matches as rows, at the end.
   auto fetchMore(const QModelIndex& parent) -> void override;
 
+  /// The query, as set.
   [[nodiscard]] auto query() const -> QString { return query_; }
+  /// Sets the query and searches again. Surrounding white space is ignored.
   auto query(const QString& text) -> void;
+  /// The sort order, "name" or "date_added".
   [[nodiscard]] auto order() const -> QString;
+  /// Sets the sort order, "name" or "date_added"; anything else means "name".
   auto order(const QString& name) -> void;
+  /// Whether audio entries are shown.
   [[nodiscard]] auto show_audio() const -> bool { return show_audio_; }
+  /// Shows or hides audio entries.
   auto show_audio(bool show) -> void;
+  /// Whether video entries are shown.
   [[nodiscard]] auto show_video() const -> bool { return show_video_; }
+  /// Shows or hides video entries.
   auto show_video(bool show) -> void;
+  /// Whether playlists are shown.
   [[nodiscard]] auto show_playlists() const -> bool { return show_playlists_; }
+  /// Shows or hides playlists.
   auto show_playlists(bool show) -> void;
+  /// Whether the query, trimmed, is at least min_query_length() long.
   [[nodiscard]] auto active() const -> bool;
+  /// The number of matches, loaded or not.
   [[nodiscard]] auto match_count() const -> int;
 
   ///
@@ -94,9 +115,13 @@ public:
   [[nodiscard]] static constexpr auto min_query_length() -> int { return 3; }
 
 signals:
+  /// The query changed, and with it perhaps active.
   void query_changed();
+  /// The sort order changed.
   void order_changed();
+  /// One of the kinds was shown or hidden.
   void filter_changed();
+  /// The number of matches may have changed.
   void match_count_changed();
 
 private:

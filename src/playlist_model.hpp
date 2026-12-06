@@ -41,6 +41,7 @@ class playlist_model final : public QAbstractListModel
 
   /// The row playing or paused, or -1 for none.
   Q_PROPERTY(int current_index READ current_index WRITE current_index NOTIFY current_changed)
+  /// The number of entries.
   Q_PROPERTY(int count READ count NOTIFY count_changed)
   /// The length of every entry together, in seconds.
   Q_PROPERTY(qlonglong total_duration READ total_duration NOTIFY count_changed)
@@ -61,10 +62,14 @@ public:
   ///
   explicit playlist_model(std::span<const media_entry> catalogue);
 
+  /// The number of entries; 0 for a child of a row.
   [[nodiscard]] auto rowCount(const QModelIndex& parent) const -> int override;
+  /// A field of an entry, by media_role; see media_data().
   [[nodiscard]] auto data(const QModelIndex& index, int role) const -> QVariant override;
+  /// The names of the media roles; see media_role_names().
   [[nodiscard]] auto roleNames() const -> QHash<int, QByteArray> override;
 
+  /// The current row, or -1 for none.
   [[nodiscard]] auto current_index() const -> int { return current_; }
   ///
   /// Makes another row current.
@@ -72,9 +77,13 @@ public:
   /// \param row The row, or -1 for none. Anything else out of range is ignored.
   ///
   auto current_index(int row) -> void;
+  /// The number of entries.
   [[nodiscard]] auto count() const -> int;
+  /// The length of every entry together, in seconds.
   [[nodiscard]] auto total_duration() const -> qlonglong;
+  /// The current entry, as media_map() gives it, or empty for none.
   [[nodiscard]] auto current() const -> QVariantMap;
+  /// Up to upcoming_count entries after the current one, as media_map() gives them.
   [[nodiscard]] auto upcoming() const -> QVariantList;
 
   ///
@@ -101,8 +110,11 @@ public:
   Q_INVOKABLE bool previous(); // NOLINT(modernize-use-trailing-return-type): moc cannot parse one.
 
 signals:
+  /// Another row became current, or none.
   void current_changed();
+  /// Entries were added, so count and total_duration changed.
   void count_changed();
+  /// The entries after the current one changed.
   void upcoming_changed();
 
 private:
