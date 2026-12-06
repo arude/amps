@@ -40,10 +40,11 @@ jobs:
       - if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
 
+      # No Qt on the runners yet, so the window is left out; see AMPS_GUI.
       - name: Configure
         shell: bash
         run: |
-          args=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug)
+          args=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DAMPS_GUI=OFF)
           if [ -n "${{ matrix.cxx }}" ]; then
             args+=(-DCMAKE_CXX_COMPILER=${{ matrix.cxx }})
           fi

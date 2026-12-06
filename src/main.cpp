@@ -6,6 +6,7 @@
 /// amps is dual licensed. See LICENSE for the AGPLv3 terms, and
 /// LICENSING.md for the alternative MIT license available by arrangement.
 ///
+#include "amps_app.hpp"
 #include "arude/exception.hpp"
 #include "arude/log.hpp"
 #include "arude/log_config.hpp"
@@ -24,33 +25,35 @@ import cli11;
 #endif // #if (defined AMPS_CLI11_MODULE)
 
 ///
-/// Parses the command line, then runs amps inside a log session.
+/// Parses the command line, sets up logging, then hands over to amps::amps_app.
 ///
 /// \param argc Number of entries in argv.
 /// \param argv Command-line arguments, the program name first.
 /// \return 0 on success, and after --help or --version; CLI11's code for a
 ///         command line it rejects; 1 when amps fails, with the reason on
-///         stderr.
+///         stderr; otherwise what amps::amps_app::run() returns.
 ///
 auto main(const int argc, char** argv) -> int
 {
-  auto app = CLI::App{"Advanced Media Playlist System", "amps"};
-  app.set_version_flag("--version", AMPS_VERSION);
+  auto cli = CLI::App{"Advanced Media Playlist System", "amps"};
+  amps::amps_app::setup_cli(cli);
 
   try
   {
-    app.parse(argc, argv);
+    cli.parse(argc, argv);
 
     auto session = arude::log_session::start(arude::log_config{});
     ARUDE_LOGI("amps", "amps {} starting", AMPS_VERSION);
+    auto app = amps::amps_app{};
+    const auto result = app.run(argc, argv);
     ARUDE_LOGI("amps", "amps shutting down");
-    return 0;
+    return result;
   }
   catch(const CLI::ParseError& error)
   {
     // Also how --help and --version end: CLI11 throws to stop parsing, and
     // exit() prints what was asked for and returns 0 for those two.
-    return app.exit(error);
+    return cli.exit(error);
   }
   catch(const arude::exception<>& error)
   {

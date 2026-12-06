@@ -1,16 +1,16 @@
-# libarude static analysis.
+# amps static analysis.
 #
 # Pinned to clang-tidy 21, like .clang-format. New releases add checks, so an
 # unpinned run starts failing on code nobody touched.
 #
-# Warnings are advisory locally. CI passes --warnings-as-errors='*', so the
-# same config serves both without a second file.
+# Warnings are advisory; no CI job runs clang-tidy yet. Pass
+# --warnings-as-errors='*' to make them fail a run.
 #
 # Naming rules below are the machine-readable half of docs/cpp-conventions.md.
 # Change them together or they drift.
 #
 # portability-avoid-pragma-once is disabled deliberately: it contradicts the
-# conventions, which require #pragma once. Every compiler libarude targets
+# conventions, which require #pragma once. Every compiler amps targets
 # supports it, and include guards are a well-known source of copy-paste
 # collisions. The convention wins.
 #
@@ -47,25 +47,28 @@ Checks: >
   -readability-redundant-access-specifiers,
   -readability-use-concise-preprocessor-directives,
 
-# Only our own headers. Without this clang-tidy reports on the main file only,
-# which for a header-mostly library means it checks almost nothing — and a
-# looser pattern would drag in Catch2 and google/benchmark from _deps.
-HeaderFilterRegex: '.*/include/arude/.*'
+# Only our own headers, which live beside the sources in src. Without this
+# clang-tidy reports on the main file only. The exclusion keeps out the
+# dependencies CPM fetches, libarude among them, whose own src directories the
+# filter would otherwise match.
+HeaderFilterRegex: '.*/src/.*'
+ExcludeHeaderFilterRegex: '.*/_deps/.*'
 
 FormatStyle: file
 
 CheckOptions:
-  # The ARUDE_* macros are build-time configuration: a consumer defines one
-  # before including the header to override the default. A constexpr constant
-  # cannot be overridden that way, so the check's advice does not apply to
-  # them. Macros outside the prefix are still reported.
+  # The AMPS_* macros are build-time configuration, which CMakeLists.txt sets
+  # as compile definitions: AMPS_VERSION, AMPS_GUI and the like. A constexpr
+  # constant cannot be set from the build that way, so the check's advice does
+  # not apply to them. Macros outside the prefix are still reported.
   - key: cppcoreguidelines-macro-usage.AllowedRegexp
-    value: '^ARUDE_'
+    value: '^AMPS_'
 
   # do/while(false) is the wrapper that makes a multi-statement macro one
-  # statement, which is what lets ARUDE_LOGI sit in an unbraced if/else and
-  # take a semicolon. The check is aimed at hand-written loops, and there is no
-  # other way to write the macro. Ordinary do-while loops are still reported.
+  # statement, which is what lets libarude's ARUDE_LOGI sit in an unbraced
+  # if/else and take a semicolon. The check is aimed at hand-written loops, and
+  # there is no other way to write the macro. Ordinary do-while loops are still
+  # reported.
   - key: cppcoreguidelines-avoid-do-while.IgnoreMacros
     value: true
 

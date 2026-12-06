@@ -97,9 +97,24 @@ else()
   set(amps_cli11_target CLI11::CLI11)
 endif()
 
+# ---- Qt ----
+
+# The window is Qt Quick, with its UI in QML. The CI builds and the installers
+# switch it off for now: none of them install or deploy Qt yet, and the smoke
+# test would wait forever on a window nobody closes.
+option(AMPS_GUI "Build the Qt Quick window" ON)
+
+if(AMPS_GUI)
+  # 6.8 is the oldest Qt release still under long-term support.
+  find_package(Qt6 6.8 REQUIRED COMPONENTS Quick)
+  qt_standard_project_setup(REQUIRES 6.8)
+endif()
+
 # ---- Create executable ----
 
-add_executable(amps src/main.cpp)
+add_executable(amps src/main.cpp src/amps_app.cpp)
+# The include root, which docs/cpp-conventions.md has includes start from.
+target_include_directories(amps PRIVATE src)
 set_target_properties(amps PROPERTIES CXX_STANDARD ${AMPS_CXX_STANDARD}
                                       CXX_STANDARD_REQUIRED ON
                                       CXX_EXTENSIONS OFF)
@@ -107,6 +122,18 @@ target_compile_options(amps PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissi
 target_compile_definitions(amps PRIVATE AMPS_VERSION="${PROJECT_VERSION}"
                                          $<$<BOOL:${amps_cli11_module}>:AMPS_CLI11_MODULE>)
 target_link_libraries(amps PRIVATE libarude ${amps_cli11_target})
+
+if(AMPS_GUI)
+  # The module's output directory is moved off its default, build/Amps, which
+  # is the same path as the amps executable on a case-insensitive file system.
+  qt_add_qml_module(amps
+    URI Amps
+    QML_FILES src/qml/Main.qml
+    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/Amps)
+  target_sources(amps PRIVATE src/amps_gui.cpp)
+  target_compile_definitions(amps PRIVATE AMPS_GUI)
+  target_link_libraries(amps PRIVATE Qt6::Quick)
+endif()
 
 # ---- Install ----
 
