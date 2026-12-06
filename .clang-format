@@ -1,5 +1,5 @@
 ---
-# libarude code formatting.
+# amps code formatting.
 #
 # Requires clang-format 21 or newer. Pin the version in CI: older clang-format
 # ignores keys it does not know silently instead of failing, so a contributor
@@ -160,9 +160,9 @@ SpaceBeforeParensOptions:
 SpacesInParens: Never
 
 # --- Includes ------------------------------------------------------------
-# Priority 1 sorts own headers first, then third-party angle includes, then
-# the standard library last. Preserve keeps existing blank-line groupings
-# rather than merging everything into one block.
+# Priority 1 sorts amps' and libarude's headers first, then third-party angle
+# includes, then the standard library last. Preserve keeps existing blank-line
+# groupings rather than merging everything into one block.
 IncludeBlocks: Preserve
 SortIncludes: CaseInsensitive
 IncludeCategories:

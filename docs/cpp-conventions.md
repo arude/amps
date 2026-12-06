@@ -1,15 +1,15 @@
 # C++ conventions
 
-Rules for writing libarude, imported by `CLAUDE.md` so they apply while code is
-written; the review skill checks against them. Target C++23.
+Rules for writing amps, imported by `CLAUDE.md` so they apply while code is
+written; reviews check against them. Target C++23.
 
 `.clang-format` owns everything about formatting and is not repeated here —
 never hand-format, run `clang-format -i`. Every file ends with a newline, CMake
-and workflows included; `.github/workflows/checks.yml` enforces it.
+and workflows included.
 
-libarude is header-mostly, so interfaces are the expensive part: they reach
-every consumer and are hard to withdraw. Where a rule trades convenience for a
-cleaner interface, take the interface.
+Interfaces are the expensive part: they spread through the code that uses
+them and are hard to withdraw. Where a rule trades convenience for a cleaner
+interface, take the interface.
 
 ## Naming
 
@@ -36,9 +36,10 @@ cleaner interface, take the interface.
 - `#pragma once` on the first line after the licence block.
 - Never `using namespace` at namespace scope in a header.
 - Include what you use; do not lean on transitive includes.
-- Include from the include root — `"libarude/detail/buffer.hpp"`, never
-  `"../../buffer.hpp"`. This holds in a `.cpp` including its own header.
-- `""` within libarude, `<>` for third-party and standard headers.
+- Include from the include root, `src` — `"detail/buffer.hpp"`, never
+  `"../detail/buffer.hpp"`. This holds in a `.cpp` including its own header.
+- `""` for amps' own headers and libarude's, `<>` for other third-party and
+  standard headers.
 - Forward-declare to cut header dependencies. Forward declarations get a
   namespace block of their own, apart from the definitions that follow, with a
   comment saying why they are there:
@@ -53,8 +54,9 @@ cleaner interface, take the interface.
   } // namespace amps
   ```
 
-- Order: licence block, `#pragma once`, project includes, third-party includes,
-  standard includes, forward declarations, then the `amps` namespace.
+- Order: licence block, `#pragma once`, project includes (amps and libarude),
+  third-party includes, standard includes, forward declarations, then the
+  `amps` namespace.
   `.clang-format` sorts within each group; keeping the groups apart is yours.
 - A file that holds more than one class says what it contains in the comment
   after the licence block, so the reader does not have to scan for it.
@@ -331,8 +333,8 @@ inline auto counter::value() const -> std::size_t
   a modified copy. If a change to a dependency seems unavoidable, ask first;
   once agreed, it goes in as a patch under `cmake/patches/`, applied through
   `CPMAddPackage(... PATCHES ...)`, with a comment saying why.
-- Before writing a helper, check whether libarude already has one. A second
-  implementation of the same thing is worse than either alone.
+- Before writing a helper, check whether amps or libarude already has one. A
+  second implementation of the same thing is worse than either alone.
 - Tests live in `test/`.
 
 ## Comments and documentation
@@ -355,7 +357,7 @@ configuration follow the same rules.
   int total = 0; // Running sum, reset per row.
 
   /// \copyright Copyright 2026 Adrian Rudin (arude).
-  /// libarude is dual licensed. See LICENSE for the AGPLv3 terms.
+  /// amps is dual licensed. See LICENSE for the AGPLv3 terms.
   ```
 
 - Explain the tricky and the non-obvious. Do not narrate what the code plainly
