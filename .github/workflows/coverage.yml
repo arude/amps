@@ -1,0 +1,60 @@
+name: coverage
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    name: line coverage
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: lukka/get-cmake@latest
+
+      # GCC rather than Clang: --coverage emits gcov data directly, which
+      # gcovr reads without the llvm-profdata step Clang would need. No Qt on
+      # the runners yet, so the window is left out, as in build.yml.
+      - name: Configure with coverage
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_CXX_COMPILER=g++ \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DAMPS_GUI=OFF \
+            -DAMPS_ENABLE_COVERAGE=ON
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      # libarude, CLI11 and the rest of _deps are excluded: what matters is
+      # how much of amps the tests reach. Only amps is instrumented anyway, but
+      # the header code it compiles from them would otherwise be counted.
+      #
+      # --merge-lines counts a line once, covered if any template instance ran
+      # it, as libarude's report does.
+      - name: Report
+        run: |
+          pipx install gcovr
+          gcovr --root . \
+            --exclude '.*/_deps/.*' \
+            --exclude 'test/.*' \
+            --merge-lines \
+            --print-summary \
+            --xml-pretty -o coverage.xml \
+            build
+
+      - uses: codecov/codecov-action@v5
+        with:
+          files: coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
+          # Do not fail the build because an upload was rate limited.
+          fail_ci_if_error: false

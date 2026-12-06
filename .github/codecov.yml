@@ -1,0 +1,24 @@
+# Codecov configuration. See https://docs.codecov.com/docs/codecov-yaml
+
+coverage:
+  status:
+    # Both statuses are reported but informational: they never fail a pull
+    # request. amps has only smoke tests so far, and the level to hold it to
+    # has not been chosen; set a target and drop informational once it is.
+    project:
+      default:
+        target: auto
+        informational: true
+    patch:
+      default:
+        target: auto
+        informational: true
+
+comment:
+  layout: "reach, diff, files"
+  require_changes: true
+
+ignore:
+  - "test/**"
+  - "build/**"
+  - "cmake/**"
