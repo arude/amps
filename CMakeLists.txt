@@ -74,15 +74,21 @@ message(STATUS "amps: CLI11 as a C++20 module: ${amps_cli11_module}")
 # and install rules are already off for a subproject. The install rule for the
 # module is not, so it is patched to be; the patch says why.
 #
-# UPDATE_DISCONNECTED because the patch step cannot run twice. Pinned to a tag,
-# the package's git update step would otherwise run on every configure, and the
-# patch step after it would find the patch already applied and fail.
+# UPDATE_DISCONNECTED because the patch step cannot run twice. FetchContent
+# reruns the package's git update step on every configure, even pinned to a tag,
+# and the patch step after it would find the patch already applied and fail.
+# Disconnected, the update step reruns only when the download details change,
+# and the patch step with it.
+#
+# UPDATE_DISCONNECTED must come before OPTIONS. OPTIONS takes any number of
+# values, and CPM does not know UPDATE_DISCONNECTED as a keyword, so placed
+# after OPTIONS it is read as two more options and never reaches FetchContent.
 CPMAddPackage(
   NAME CLI11
   GITHUB_REPOSITORY CLIUtils/CLI11
   VERSION 2.7.2
-  OPTIONS "CLI11_MODULES ${amps_cli11_module}" "CLI11_BUILD_DOCS OFF"
   UPDATE_DISCONNECTED YES
+  OPTIONS "CLI11_MODULES ${amps_cli11_module}" "CLI11_BUILD_DOCS OFF"
   PATCHES "${CMAKE_CURRENT_SOURCE_DIR}/cmake/patches/cli11-module-install.patch")
 
 if(amps_cli11_module)
