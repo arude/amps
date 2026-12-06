@@ -8,7 +8,10 @@
 ///
 #pragma once
 
+#include "media_entry.hpp"
+
 #include <memory>
+#include <vector>
 
 // Held through std::unique_ptr only, so Qt's headers stay in amps_gui.cpp and
 // out of everything that includes this.
@@ -20,9 +23,20 @@ class QQmlApplicationEngine;
 namespace amps
 {
 
+// Held through std::unique_ptr only, for the same reason: they are QObjects.
+class dummy_player;
+class playlist_model;
+class search_model;
+
+} // namespace amps
+
+namespace amps
+{
+
 ///
 /// The Qt Quick user interface: Qt's application object, the QML engine and
-/// the main window it loads. The UI itself is QML, in src/qml.
+/// the windows it loads, and the models behind them. The UI itself is QML, in
+/// src/qml. For now the models hold dummy data and the player plays nothing.
 ///
 class amps_gui final
 {
@@ -51,9 +65,14 @@ public:
 
 private:
   // Declared in this order because QGuiApplication keeps a reference to argc_,
-  // and the engine has to go before the application object.
+  // the models keep references to the catalogue and the player to the
+  // playlist, and the engine, whose QML uses all of them, has to go first.
   int argc_ = 0;
   std::unique_ptr<QGuiApplication> app_;
+  std::vector<media_entry> catalogue_;
+  std::unique_ptr<playlist_model> playlist_;
+  std::unique_ptr<search_model> search_;
+  std::unique_ptr<dummy_player> player_;
   std::unique_ptr<QQmlApplicationEngine> engine_;
 };
 

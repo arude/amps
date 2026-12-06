@@ -132,9 +132,16 @@ target_link_libraries(amps PRIVATE libarude ${amps_cli11_target})
 if(AMPS_GUI)
   # The module's output directory is moved off its default, build/Amps, which
   # is the same path as the amps executable on a case-insensitive file system.
+  # The C++ sources hold the models and the player that Main.qml is handed.
   qt_add_qml_module(amps
     URI Amps
     QML_FILES src/qml/Main.qml
+    SOURCES src/dummy_catalogue.cpp src/dummy_catalogue.hpp
+            src/dummy_player.cpp src/dummy_player.hpp
+            src/media_entry.hpp
+            src/media_roles.cpp src/media_roles.hpp
+            src/playlist_model.cpp src/playlist_model.hpp
+            src/search_model.cpp src/search_model.hpp
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/Amps)
   target_sources(amps PRIVATE src/amps_gui.cpp)
   target_compile_definitions(amps PRIVATE AMPS_GUI)

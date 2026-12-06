@@ -10,6 +10,11 @@ import QtQuick.Controls
 ApplicationWindow {
     id: window
 
+    // Handed over by amps_gui; the window does not use them yet.
+    required property SearchModel searchModel
+    required property PlaylistModel playlistModel
+    required property Player player
+
     width: 640
     height: 480
     visible: true
