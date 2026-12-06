@@ -67,6 +67,9 @@ ApplicationWindow {
             width: (panes.width - Theme.gap) / 2
             searchModel: window.searchModel
             playlistModel: window.playlistModel
+            onStatusRequested: statusDialog.open()
+            onOptionsRequested: optionsDialog.open()
+            onQuitRequested: Qt.quit()
             onQueued: title => toast.show(qsTr("Added “%1” to the playlist").arg(title))
         }
 
@@ -111,5 +114,13 @@ ApplicationWindow {
         visible: true
         playlistModel: window.playlistModel
         player: window.player
+    }
+
+    OptionsDialog {
+        id: optionsDialog
+    }
+
+    StatusDialog {
+        id: statusDialog
     }
 }

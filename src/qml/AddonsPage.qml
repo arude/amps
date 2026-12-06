@@ -1,0 +1,178 @@
+// Copyright 2026 Adrian Rudin (arude).
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// amps is dual licensed. See LICENSE for the AGPLv3 terms, and
+// LICENSING.md for the alternative MIT license available by arrangement.
+
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+
+// The overview of addons: which builds the items of each list, and every
+// addon with a switch to enable it.
+ColumnLayout {
+    id: root
+
+    signal addonOpened(Addon addon)
+
+    spacing: 16
+
+    Label {
+        text: qsTr("Item layout")
+        color: Theme.text
+        font.pixelSize: Theme.fontTitle
+        font.bold: true
+    }
+
+    GridLayout {
+        columns: 2
+        columnSpacing: 16
+        rowSpacing: 8
+        Layout.fillWidth: true
+
+        Label {
+            text: qsTr("Search results")
+            color: Theme.text
+            Layout.fillWidth: true
+        }
+        ProviderBox {
+            point: "search_item"
+            chosen: Addons.searchItems
+            onChose: addonId => Addons.searchItems = addonId
+        }
+        Label {
+            text: qsTr("Playlist")
+            color: Theme.text
+            Layout.fillWidth: true
+        }
+        ProviderBox {
+            point: "playlist_item"
+            chosen: Addons.playlistItems
+            onChose: addonId => Addons.playlistItems = addonId
+        }
+    }
+
+    Label {
+        text: qsTr("Installed")
+        color: Theme.text
+        font.pixelSize: Theme.fontTitle
+        font.bold: true
+        Layout.topMargin: 8
+    }
+
+    Repeater {
+        model: Addons.all
+
+        Rectangle {
+            id: card
+
+            required property Addon modelData
+
+            radius: Theme.radius
+            color: cardMouse.containsMouse ? Theme.selected : Theme.hover
+            implicitHeight: cardRow.implicitHeight + 24
+            Layout.fillWidth: true
+
+            MouseArea {
+                id: cardMouse
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.addonOpened(card.modelData)
+            }
+
+            RowLayout {
+                id: cardRow
+
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 12
+
+                Rectangle {
+                    implicitWidth: 40
+                    implicitHeight: 40
+                    radius: 4
+                    color: Theme.field
+                    Layout.alignment: Qt.AlignTop
+
+                    Icon {
+                        anchors.centerIn: parent
+                        iconName: "puzzle"
+                        color: card.modelData.enabled ? Theme.accent : Theme.muted
+                    }
+                }
+
+                ColumnLayout {
+                    spacing: 2
+                    Layout.fillWidth: true
+
+                    RowLayout {
+                        spacing: 8
+
+                        Label {
+                            text: card.modelData.name
+                            color: Theme.text
+                            font.bold: true
+                        }
+                        Label {
+                            text: card.modelData.version
+                            color: Theme.subdued
+                            font.pixelSize: Theme.fontSmall
+                        }
+                        Label {
+                            visible: card.modelData.bundled
+                            text: qsTr("BUNDLED")
+                            color: Theme.subdued
+                            font.pixelSize: 10
+                            font.bold: true
+                            leftPadding: 6
+                            rightPadding: 6
+                            topPadding: 1
+                            bottomPadding: 1
+                            background: Rectangle {
+                                radius: 2
+                                color: "transparent"
+                                border.color: Theme.muted
+                            }
+                        }
+                    }
+                    Label {
+                        text: card.modelData.description
+                        color: Theme.subdued
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                }
+
+                ToggleSwitch {
+                    id: enabledSwitch
+
+                    checked: card.modelData.enabled
+                    onToggled: card.modelData.enabled = enabledSwitch.checked
+                    Layout.alignment: Qt.AlignTop
+                }
+            }
+        }
+    }
+
+    // A choice among the enabled addons that fill a contribution point.
+    component ProviderBox: ComboBox {
+        id: box
+
+        property string point
+        property string chosen
+
+        signal chose(string addonId)
+
+        readonly property list<Addon> addons: Addons.providers(point)
+
+        model: addons.map(addon => addon.name)
+        // Not indexOfValue(), which runs before the model is filled.
+        currentIndex: addons.findIndex(addon => addon.addonId === chosen)
+        Layout.preferredWidth: 220
+        onActivated: index => box.chose(box.addons[index].addonId)
+    }
+}

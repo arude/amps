@@ -10,7 +10,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-// The left half: the search options and the search box above
+// The left half: the main menu, the search options and the search box above
 // the list of results. Typing searches from the third character on; the list
 // loads more rows as it is scrolled, with no paging. Double-click or Enter
 // queues a result on the playlist.
@@ -21,6 +21,9 @@ Rectangle {
     required property PlaylistModel playlistModel
     readonly property Addon itemAddon: Addons.provider("search_item", Addons.searchItems)
 
+    signal statusRequested
+    signal optionsRequested
+    signal quitRequested
     signal queued(string title)
 
     color: Theme.panel
@@ -42,6 +45,38 @@ Rectangle {
             spacing: Theme.gap
             Layout.leftMargin: Theme.gap
             Layout.rightMargin: Theme.gap
+
+            IconButton {
+                id: menuButton
+
+                iconName: "menu"
+                iconSize: 22
+                tip: qsTr("Menu")
+                onClicked: mainMenu.popup(menuButton, 0, menuButton.height + 4)
+
+                DarkMenu {
+                    id: mainMenu
+
+                    DarkMenuItem {
+                        text: qsTr("Status")
+                        onTriggered: root.statusRequested()
+                    }
+                    DarkMenuItem {
+                        text: qsTr("Options…")
+                        onTriggered: root.optionsRequested()
+                    }
+                    MenuSeparator {
+                        contentItem: Rectangle {
+                            implicitHeight: 1
+                            color: Theme.selected
+                        }
+                    }
+                    DarkMenuItem {
+                        text: qsTr("Close")
+                        onTriggered: root.quitRequested()
+                    }
+                }
+            }
 
             AbstractButton {
                 id: optionsButton

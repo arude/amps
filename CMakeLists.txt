@@ -134,16 +134,23 @@ if(AMPS_GUI)
   set(amps_qml_files
       src/qml/Addon.qml
       src/qml/AddonItem.qml
+      src/qml/AddonPage.qml
       src/qml/AddonSetting.qml
       src/qml/AddonSlot.qml
       src/qml/Addons.qml
+      src/qml/AddonsPage.qml
       src/qml/ArtTile.qml
+      src/qml/DarkMenu.qml
+      src/qml/DarkMenuItem.qml
       src/qml/Format.qml
+      src/qml/GeneralPage.qml
       src/qml/Icon.qml
       src/qml/IconButton.qml
       src/qml/ItemRow.qml
       src/qml/KindBadge.qml
       src/qml/Main.qml
+      src/qml/OptionsDialog.qml
+      src/qml/PillButton.qml
       src/qml/PlayButton.qml
       src/qml/PlayerBar.qml
       src/qml/PlayingBars.qml
@@ -152,8 +159,12 @@ if(AMPS_GUI)
       src/qml/SearchBox.qml
       src/qml/SearchOptions.qml
       src/qml/SearchPane.qml
+      src/qml/SettingEditor.qml
+      src/qml/StatusDialog.qml
+      src/qml/ThemedDialog.qml
       src/qml/Theme.qml
       src/qml/ThinScrollBar.qml
+      src/qml/ToggleSwitch.qml
       src/qml/Toast.qml
       src/qml/VideoSurface.qml
       src/qml/VideoWindow.qml)
