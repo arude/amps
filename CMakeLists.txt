@@ -130,12 +130,64 @@ target_compile_definitions(amps PRIVATE AMPS_VERSION="${PROJECT_VERSION}"
 target_link_libraries(amps PRIVATE libarude ${amps_cli11_target})
 
 if(AMPS_GUI)
+  # Module types: every file here is a type of the Amps module, by its name.
+  set(amps_qml_files
+      src/qml/Addon.qml
+      src/qml/AddonItem.qml
+      src/qml/AddonSetting.qml
+      src/qml/AddonSlot.qml
+      src/qml/Addons.qml
+      src/qml/ArtTile.qml
+      src/qml/Format.qml
+      src/qml/Icon.qml
+      src/qml/IconButton.qml
+      src/qml/ItemRow.qml
+      src/qml/KindBadge.qml
+      src/qml/Main.qml
+      src/qml/PlayButton.qml
+      src/qml/PlayerBar.qml
+      src/qml/PlayingBars.qml
+      src/qml/PlaylistPane.qml
+      src/qml/ProgressSlider.qml
+      src/qml/SearchBox.qml
+      src/qml/SearchOptions.qml
+      src/qml/SearchPane.qml
+      src/qml/Theme.qml
+      src/qml/ThinScrollBar.qml
+      src/qml/Toast.qml
+      src/qml/VideoSurface.qml
+      src/qml/VideoWindow.qml)
+  set_source_files_properties(src/qml/Addons.qml src/qml/Format.qml src/qml/Theme.qml
+                              PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
+  # Plain resources. The bundled addons' QML is loaded by URL, as addons
+  # installed by the user will be, so it is not compiled into the module and
+  # its files need not have names unique across addons.
+  file(GLOB amps_qml_icons CONFIGURE_DEPENDS src/qml/icons/*.svg)
+  set(amps_qml_resources
+      ${amps_qml_icons}
+      src/qml/addons/classic_items/PlaylistItem.qml
+      src/qml/addons/classic_items/SearchHeader.qml
+      src/qml/addons/classic_items/SearchItem.qml
+      src/qml/addons/compact_items/PlaylistItem.qml
+      src/qml/addons/compact_items/SearchItem.qml)
+
+  # Each file goes into the module at its path under src/qml, rather than
+  # under src/qml/ inside the module, so that relative URLs between them hold
+  # and the module's own files sit beside its qmldir.
+  foreach(file IN LISTS amps_qml_files amps_qml_resources)
+    cmake_path(ABSOLUTE_PATH file BASE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} OUTPUT_VARIABLE absolute)
+    cmake_path(RELATIVE_PATH absolute BASE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/src/qml OUTPUT_VARIABLE alias)
+    set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${alias})
+  endforeach()
+
   # The module's output directory is moved off its default, build/Amps, which
   # is the same path as the amps executable on a case-insensitive file system.
   # The C++ sources hold the models and the player that Main.qml is handed.
   qt_add_qml_module(amps
     URI Amps
-    QML_FILES src/qml/Main.qml
+    QML_FILES ${amps_qml_files}
+    RESOURCES ${amps_qml_resources}
     SOURCES src/dummy_catalogue.cpp src/dummy_catalogue.hpp
             src/dummy_player.cpp src/dummy_player.hpp
             src/media_entry.hpp

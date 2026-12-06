@@ -5,24 +5,111 @@
 // LICENSING.md for the alternative MIT license available by arrangement.
 
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic
 
+// The main window: search on the left, the playlist on the right, the player
+// bar along the bottom. The video window opens beside it.
 ApplicationWindow {
     id: window
 
-    // Handed over by amps_gui; the window does not use them yet.
     required property SearchModel searchModel
     required property PlaylistModel playlistModel
     required property Player player
 
-    width: 640
-    height: 480
+    width: 1280
+    height: 800
+    minimumWidth: 860
+    minimumHeight: 520
     visible: true
     title: qsTr("amps")
+    color: Theme.window
+    font.pixelSize: Theme.fontBody
 
-    Button {
-        anchors.centerIn: parent
-        text: qsTr("Close")
-        onClicked: window.close()
+    // Colours for the stock controls that are not restyled, such as ComboBox
+    // and ToolTip, and for the dialogs, which inherit them.
+    palette {
+        window: Theme.popup
+        windowText: Theme.text
+        base: Theme.field
+        alternateBase: Theme.hover
+        text: Theme.text
+        button: Theme.hover
+        buttonText: Theme.text
+        highlight: Theme.accent
+        highlightedText: "black"
+        placeholderText: Theme.subdued
+        mid: Theme.selected
+        midlight: Theme.track
+        dark: Theme.elevated
+        light: Theme.track
+        toolTipBase: Theme.popup
+        toolTipText: Theme.text
+    }
+
+    // Quit rather than leave the video window open on its own.
+    onClosing: Qt.quit()
+
+    Item {
+        id: panes
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: playerBar.top
+        anchors.margins: Theme.gap
+        anchors.bottomMargin: 0
+
+        // Split evenly; not resizable for now.
+        SearchPane {
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: (panes.width - Theme.gap) / 2
+            searchModel: window.searchModel
+            playlistModel: window.playlistModel
+            onQueued: title => toast.show(qsTr("Added “%1” to the playlist").arg(title))
+        }
+
+        PlaylistPane {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: (panes.width - Theme.gap) / 2
+            playlistModel: window.playlistModel
+            player: window.player
+        }
+
+        Toast {
+            id: toast
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 24
+        }
+    }
+
+    PlayerBar {
+        id: playerBar
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        playlistModel: window.playlistModel
+        player: window.player
+        videoWindowShown: videoWindow.visible
+        onVideoWindowToggled: videoWindow.visible = !videoWindow.visible
+    }
+
+    VideoWindow {
+        id: videoWindow
+
+        // A window of its own rather than one kept above the main window, so
+        // it can go full screen on another display.
+        transientParent: null
+        x: window.x + window.width + 2 * Theme.gap
+        y: window.y
+        visible: true
+        playlistModel: window.playlistModel
+        player: window.player
     }
 }

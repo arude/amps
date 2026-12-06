@@ -1,0 +1,138 @@
+// Copyright 2026 Adrian Rudin (arude).
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// amps is dual licensed. See LICENSE for the AGPLv3 terms, and
+// LICENSING.md for the alternative MIT license available by arrangement.
+
+pragma Singleton
+
+import QtQml
+
+// The addons amps knows about, and which of them builds the items of each
+// list. Dummy data for now: amps will get this from libarude's addon manager.
+//
+// Contribution points used so far:
+//   search_header  The column headings above the search list.
+//   search_item    One row of the search list.
+//   playlist_item  One row of the playlist.
+// An item contribution has an AddonItem as its root.
+QtObject {
+    id: root
+
+    // The addon chosen to build search rows and the search header, and the
+    // one chosen for playlist rows. Another enabled addon steps in when the
+    // chosen one is disabled.
+    property string searchItems: "amps.classic_items"
+    property string playlistItems: "amps.classic_items"
+
+    readonly property list<Addon> all: [
+        Addon {
+            addonId: "amps.classic_items"
+            name: qsTr("Classic rows")
+            version: "0.1.0"
+            author: "amps"
+            bundled: true
+            description: qsTr("Rows with cover art, title and artist, album and date added, like a music library.")
+            contributes: ({
+                    search_header: Qt.resolvedUrl("addons/classic_items/SearchHeader.qml"),
+                    search_item: Qt.resolvedUrl("addons/classic_items/SearchItem.qml"),
+                    playlist_item: Qt.resolvedUrl("addons/classic_items/PlaylistItem.qml")
+                })
+            settings: [
+                AddonSetting {
+                    key: "show_art"
+                    label: qsTr("Show cover art")
+                    value: true
+                },
+                AddonSetting {
+                    key: "show_album"
+                    label: qsTr("Show the album column")
+                    description: qsTr("Hidden anyway when the list is too narrow.")
+                    value: true
+                },
+                AddonSetting {
+                    key: "date_style"
+                    label: qsTr("Date added")
+                    kind: "choice"
+                    value: "short"
+                    choices: ["short", "iso", "relative"]
+                    choiceLabels: [qsTr("Sep 23, 2026"), qsTr("2026-09-23"), qsTr("3 days ago")]
+                }
+            ]
+        },
+        Addon {
+            addonId: "amps.compact_items"
+            name: qsTr("Compact rows")
+            version: "0.1.0"
+            author: "amps"
+            bundled: true
+            description: qsTr("One line per entry, to fit as many as possible on the screen.")
+            contributes: ({
+                    search_item: Qt.resolvedUrl("addons/compact_items/SearchItem.qml"),
+                    playlist_item: Qt.resolvedUrl("addons/compact_items/PlaylistItem.qml")
+                })
+            settings: [
+                AddonSetting {
+                    key: "show_kind"
+                    label: qsTr("Show an icon for the kind of media")
+                    value: true
+                },
+                AddonSetting {
+                    key: "show_duration"
+                    label: qsTr("Show the duration")
+                    value: true
+                }
+            ]
+        },
+        Addon {
+            addonId: "example.scrobbler"
+            name: qsTr("Scrobbler")
+            version: "0.3.2"
+            author: qsTr("Example author")
+            enabled: false
+            description: qsTr("Reports what you play to a listening history service. A dummy: it contributes nothing and reports nowhere.")
+            settings: [
+                AddonSetting {
+                    key: "user"
+                    label: qsTr("User name")
+                    kind: "text"
+                    value: ""
+                },
+                AddonSetting {
+                    key: "threshold"
+                    label: qsTr("Report after")
+                    kind: "number"
+                    value: 50
+                    from: 10
+                    to: 100
+                    unit: "%"
+                },
+                AddonSetting {
+                    key: "videos"
+                    label: qsTr("Report videos too")
+                    value: false
+                }
+            ]
+        }
+    ]
+
+    // The addon to fill a contribution point: the preferred one if it is
+    // enabled and fills it, otherwise the first enabled addon that does, or
+    // null when none does.
+    function provider(point: string, preferredId: string): Addon {
+        let fallback = null;
+        for (const addon of root.all) {
+            if (!addon.enabled || addon.contribution(point) === "")
+                continue;
+            if (addon.addonId === preferredId)
+                return addon;
+            fallback = fallback ?? addon;
+        }
+        return fallback;
+    }
+
+    // The enabled addons that fill a contribution point.
+    function providers(point: string): list<Addon> {
+        return root.all.filter(addon => addon.enabled && addon.contribution(point) !== "");
+    }
+}

@@ -18,9 +18,12 @@ to CLI11's headers: notably on Apple's Xcode clang, which ships no
 `clang-scan-deps`, and on GCC 14, which crashes compiling an optimised build
 that imports the module. Configure prints which one it chose.
 
-The window needs Qt 6.8 or newer with Qt Quick and Qt Quick Controls; on
-Ubuntu, `qt6-declarative-dev` and `qml6-module-qtquick-controls`. Its UI is in
-`src/qml`. Configure with `-DAMPS_GUI=OFF` to build amps without Qt, as CI and
+The window needs Qt 6.8 or newer with Qt Quick, Qt Quick Controls and Qt Quick
+Layouts, and Qt's SVG image plugin for the icons; on Ubuntu,
+`qt6-declarative-dev`, `qml6-module-qtquick-controls`,
+`qml6-module-qtquick-layouts` and `qt6-svg-plugins`. Its UI is in `src/qml`,
+and the parts of it that addons build are in `src/qml/addons`. For now it shows
+dummy data, and the player plays nothing. Configure with `-DAMPS_GUI=OFF` to build amps without Qt, as CI and
 the installers do until they deploy it.
 
 ```sh
