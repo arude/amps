@@ -40,9 +40,8 @@ jobs:
           # depend on the distribution's Qt, which has to be 6.8 or newer:
           # Ubuntu 26.04 has 6.10, and Fedora 44 has 6.11. The images have no
           # compiler; git is for CPM, which clones the dependencies, and lets
-          # checkout make a real repository. Qt's private headers are for the
-          # code qmlcachegen compiles the QML to, which uses them; Ubuntu ships
-          # them with the rest, Fedora apart.
+          # checkout make a real repository, and unzip unpacks the Ninja that
+          # get-cmake downloads.
           - name: deb / Ubuntu 26.04
             os: ubuntu-latest
             container: ubuntu:26.04
@@ -50,7 +49,7 @@ jobs:
             extension: deb
             install: >-
               apt-get update && apt-get install -y --no-install-recommends
-              g++ ninja-build git ca-certificates dpkg-dev file
+              g++ ninja-build git unzip ca-certificates dpkg-dev file
               qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools
           - name: rpm / Fedora 44
             os: ubuntu-latest
@@ -58,8 +57,8 @@ jobs:
             generator: RPM
             extension: rpm
             install: >-
-              dnf install -y gcc-c++ ninja-build git rpm-build
-              qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel
+              dnf install -y gcc-c++ ninja-build git unzip rpm-build
+              qt6-qtbase-devel qt6-qtdeclarative-devel
           - name: msi / Windows
             os: windows-latest
             generator: WIX
@@ -94,12 +93,14 @@ jobs:
           & (Join-Path $tools wix) extension add --global WixToolset.UI.wixext/6.0.2
 
       # Windows has no Qt of its own, so the installer brings the one amps is
-      # built against, the newest release; windeployqt copies it in, as the
-      # install rules in CMakeLists.txt say.
+      # built against; windeployqt copies it in, as the install rules in
+      # CMakeLists.txt say. It is 6.10, not the newest: from 6.11 on, Qt lays
+      # out its Windows downloads in a way aqt 3.3, the newest release, which
+      # install-qt-action runs, cannot read.
       - if: runner.os == 'Windows'
         uses: jurplel/install-qt-action@v4
         with:
-          version: 6.12.*
+          version: 6.10.*
           cache: true
 
       # The tests run in build.yml; only what ships is built here.
