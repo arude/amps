@@ -9,10 +9,16 @@
 #include "search_model.hpp"
 #include "media_entry.hpp"
 #include "media_roles.hpp"
+#include "search_backend.hpp"
+#include "search_request.hpp"
+
+#include "arude/exception_report.hpp"
+#include "arude/log.hpp"
 
 #include <QAbstractListModel>
 #include <QByteArray>
 #include <QHash>
+#include <QMetaObject>
 #include <QModelIndex>
 #include <QString>
 #include <QVariant>
@@ -21,8 +27,10 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
+#include <optional>
 #include <ranges>
-#include <span>
+#include <stop_token>
 #include <utility>
 #include <vector>
 
@@ -31,25 +39,34 @@ namespace amps
 
 ///
 ///
-search_model::search_model(const std::span<const media_entry> catalogue)
-  : catalogue_{catalogue}
+search_model::search_model(search_backend& backend)
+  : backend_{&backend}
+{ worker_.setMaxThreadCount(1); }
+
+///
+///
+search_model::~search_model()
 {
+  // The worker's work calls the backend and posts to this object, so it has
+  // to be over before either may go. Stopped first, so it ends soon.
+  stop_.request_stop();
+  worker_.waitForDone();
 }
 
 ///
 ///
 auto search_model::rowCount(const QModelIndex& parent) const -> int
-{ return parent.isValid() ? 0 : static_cast<int>(loaded_); }
+{ return parent.isValid() ? 0 : static_cast<int>(rows_.size()); }
 
 ///
 ///
 auto search_model::data(const QModelIndex& index, const int role) const -> QVariant
 {
-  if(!index.isValid() || std::cmp_less(index.row(), 0) || std::cmp_greater_equal(index.row(), loaded_))
+  if(!index.isValid() || std::cmp_less(index.row(), 0) || std::cmp_greater_equal(index.row(), rows_.size()))
   {
     return {};
   }
-  return media_data(catalogue_[matches_.at(static_cast<std::size_t>(index.row()))], role);
+  return media_data(rows_[static_cast<std::size_t>(index.row())], role);
 }
 
 ///
@@ -60,20 +77,22 @@ auto search_model::roleNames() const -> QHash<int, QByteArray>
 ///
 ///
 auto search_model::canFetchMore(const QModelIndex& parent) const -> bool
-{ return !parent.isValid() && loaded_ < matches_.size(); }
+{ return !parent.isValid() && !searching_ && !fetching_ && rows_.size() < match_count_.value_or(0); }
 
 ///
 ///
 auto search_model::fetchMore(const QModelIndex& parent) -> void
 {
-  if(!canFetchMore(parent))
+  // Matches remain only for a search, so request_ holds one past canFetchMore().
+  if(!request_ || !canFetchMore(parent))
   {
     return;
   }
-  const auto count = std::min(batch_size, matches_.size() - loaded_);
-  beginInsertRows({}, static_cast<int>(loaded_), static_cast<int>(loaded_ + count - 1));
-  loaded_ += count;
-  endInsertRows();
+  fetching_ = true;
+  run(
+    [backend = backend_, request = *request_, offset = rows_.size()](const std::stop_token& stop)
+      -> std::vector<media_entry> { return backend->rows(request, offset, batch_size, stop); },
+    [this](std::vector<media_entry> rows) -> void { fetched(std::move(rows)); });
 }
 
 ///
@@ -86,26 +105,26 @@ auto search_model::query(const QString& text) -> void
   }
   query_ = text;
   emit query_changed();
-  refresh();
+  update();
 }
 
 ///
 ///
 auto search_model::order() const -> QString
-{ return order_ == sort_order::name ? QStringLiteral("name") : QStringLiteral("date_added"); }
+{ return order_ == search_order::name ? QStringLiteral("name") : QStringLiteral("date_added"); }
 
 ///
 ///
 auto search_model::order(const QString& name) -> void
 {
-  const auto wanted = name == QStringLiteral("date_added") ? sort_order::date_added : sort_order::name;
+  const auto wanted = name == QStringLiteral("date_added") ? search_order::date_added : search_order::name;
   if(wanted == order_)
   {
     return;
   }
   order_ = wanted;
   emit order_changed();
-  refresh();
+  update();
 }
 
 ///
@@ -131,65 +150,133 @@ auto search_model::active() const -> bool
 ///
 ///
 auto search_model::match_count() const -> int
-{ return static_cast<int>(matches_.size()); }
+{ return match_count_ ? static_cast<int>(*match_count_) : -1; }
 
 ///
 ///
-auto search_model::refresh() -> void
+auto search_model::request() const -> std::optional<search_request>
 {
-  beginResetModel();
-  matches_.clear();
-  loaded_ = 0;
-  if(active())
+  if(!active())
   {
-    const auto needle = query_.trimmed();
-    matches_ =
-      std::views::iota(std::size_t{0}, catalogue_.size()) |
-      std::views::filter([this, &needle](const std::size_t i) -> bool { return accepts(catalogue_[i], needle); }) |
-      std::ranges::to<std::vector>();
-
-    const auto by_name = [this](const std::size_t lhs, const std::size_t rhs) -> bool
-    {
-      const auto order = QString::compare(
-        QString::fromStdString(catalogue_[lhs].title),
-        QString::fromStdString(catalogue_[rhs].title),
-        Qt::CaseInsensitive);
-      return order != 0 ? order < 0 : lhs < rhs;
-    };
-    const auto by_date = [this, &by_name](const std::size_t lhs, const std::size_t rhs) -> bool
-    {
-      const auto& left = catalogue_[lhs].date_added;
-      const auto& right = catalogue_[rhs].date_added;
-      return left != right ? left > right : by_name(lhs, rhs);
-    };
-    if(order_ == sort_order::name)
-    {
-      std::ranges::sort(matches_, by_name);
-    }
-    else
-    {
-      std::ranges::sort(matches_, by_date);
-    }
-    loaded_ = std::min(batch_size, matches_.size());
+    return std::nullopt;
   }
-  endResetModel();
-  emit match_count_changed();
+  return search_request{
+    .text = query_.trimmed().toCaseFolded().toStdString(),
+    .order = order_,
+    .audio = show_audio_,
+    .video = show_video_,
+    .playlists = show_playlists_,
+  };
 }
 
 ///
 ///
-auto search_model::accepts(const media_entry& entry, const QString& needle) const -> bool
+auto search_model::update() -> void
 {
-  const auto shown = (entry.kind == media_kind::audio && show_audio_) ||
-                     (entry.kind == media_kind::video && show_video_) ||
-                     (entry.kind == media_kind::playlist && show_playlists_);
-  if(!shown)
+  auto next = request();
+  if(next == request_)
   {
-    return false;
+    return;
   }
-  return QString::fromStdString(entry.title).contains(needle, Qt::CaseInsensitive) ||
-         QString::fromStdString(entry.artist).contains(needle, Qt::CaseInsensitive) ||
-         QString::fromStdString(entry.album).contains(needle, Qt::CaseInsensitive);
+  stop_.request_stop();
+  stop_ = std::stop_source{};
+  fetching_ = false;
+  const auto was_active = request_.has_value();
+  request_ = next;
+
+  if(!next)
+  {
+    if(!rows_.empty())
+    {
+      beginResetModel();
+      rows_.clear();
+      endResetModel();
+    }
+    match_count(0);
+    searching(false);
+    return;
+  }
+
+  if(!was_active)
+  {
+    match_count(std::nullopt);
+  }
+  searching(true);
+  run(
+    [backend = backend_, request = *std::move(next)](const std::stop_token& stop) -> first_batch
+    {
+      const auto count = backend->count(request, stop);
+      return {.match_count = count, .rows = backend->rows(request, 0, batch_size, stop)};
+    },
+    [this](first_batch batch) -> void { searched(std::move(batch)); });
+}
+
+///
+///
+auto search_model::searched(first_batch batch) -> void
+{
+  if(std::ranges::equal(rows_, batch.rows, {}, &media_entry::id, &media_entry::id))
+  {
+    // The same entries as before: keep the view's rows, its scroll position
+    // and its selection, which a reset would lose.
+    rows_ = std::move(batch.rows);
+    if(!rows_.empty())
+    {
+      emit dataChanged(index(0), index(static_cast<int>(rows_.size()) - 1));
+    }
+  }
+  else
+  {
+    beginResetModel();
+    rows_ = std::move(batch.rows);
+    endResetModel();
+  }
+  match_count(batch.match_count);
+  searching(false);
+}
+
+///
+///
+auto search_model::fetched(std::vector<media_entry> rows) -> void
+{
+  fetching_ = false;
+  if(!rows.empty())
+  {
+    const auto first = static_cast<int>(rows_.size());
+    beginInsertRows({}, first, first + static_cast<int>(rows.size()) - 1);
+    std::ranges::move(rows, std::back_inserter(rows_));
+    endInsertRows();
+  }
+  // A short batch is the last, whatever the count said: the library may have
+  // changed between the two calls, and asking again would bring nothing.
+  if(rows.size() < batch_size)
+  {
+    match_count(rows_.size());
+  }
+}
+
+///
+///
+auto search_model::searching(const bool value) -> void
+{
+  if(value == searching_)
+  {
+    return;
+  }
+  searching_ = value;
+  emit searching_changed();
+}
+
+///
+///
+auto search_model::match_count(const std::optional<std::size_t> count) -> void
+{
+  if(count == match_count_)
+  {
+    return;
+  }
+  match_count_ = count;
+  emit match_count_changed();
 }
 
 ///
@@ -202,7 +289,44 @@ auto search_model::filter(bool& flag, const bool show) -> void
   }
   flag = show;
   emit filter_changed();
-  refresh();
+  update();
+}
+
+///
+///
+auto search_model::run(auto work, auto done) -> void
+{
+  worker_.start(
+    [this, stop = stop_.get_token(), work = std::move(work), done = std::move(done)] mutable -> void
+    {
+      // Replaced while it waited for the worker.
+      if(stop.stop_requested())
+      {
+        return;
+      }
+      auto result = decltype(work(stop)){};
+      try
+      {
+        result = work(stop);
+      }
+      catch(...)
+      {
+        // Shown as nothing found, or no more rows, rather than left searching.
+        ARUDE_LOGE("amps", "The search failed: {}", arude::exception_report());
+      }
+      // Checked again here, on this object's thread, since it is only there
+      // that a replacement happens.
+      QMetaObject::invokeMethod(
+        this,
+        [stop, done = std::move(done), result = std::move(result)] mutable -> void
+        {
+          if(!stop.stop_requested())
+          {
+            done(std::move(result));
+          }
+        },
+        Qt::QueuedConnection);
+    });
 }
 
 } // namespace amps

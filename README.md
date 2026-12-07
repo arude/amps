@@ -33,9 +33,12 @@ cmake -S . -B build -G Ninja && cmake --build build && ./build/amps
 
 ## Testing
 
-amps has no test suite yet, only smoke tests that run the executable, plain
-and with `--help` and `--version`. They are registered with CTest; the plain
-run is left out when the window is built, since nobody would close it:
+Smoke tests run the executable, plain and with `--help` and `--version`; the
+plain run is left out when the window is built, since nobody would close it.
+The search has a [Catch2](https://github.com/catchorg/Catch2) suite in `test`,
+built as `amps_test` along with the window, since the search is Qt code. CI
+builds without Qt for now, so only the smoke tests run there. Everything is
+registered with CTest:
 
 ```sh
 ctest --test-dir build --output-on-failure
