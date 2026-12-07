@@ -204,6 +204,10 @@ inline auto counter::value() const -> std::size_t
   between components.
 - Name signals `on_*`, after what happened: `on_state_changed`,
   `on_instance_created`. Keep the rest short and descriptive.
+- Qt signals are the exception, and take no `on_`: `state_changed`. QML makes
+  the handler's name from the signal's, by putting `on` in front and
+  capitalising its first letter, so `state_changed` is handled by
+  `onState_changed`, where `on_state_changed` would need `onOn_state_changed`.
 - Every connection is released when the object holding it is torn down, before
   anything its callback captured goes away. Keep connections in a member that
   disconnects on destruction rather than disconnecting by hand, so no callback
@@ -212,6 +216,25 @@ inline auto counter::value() const -> std::size_t
   while undoing a change the slots would react to — block it with a scoped
   blocker, never by disconnecting and reconnecting. The block then ends with
   the scope, exceptions included.
+
+## QML
+
+QML takes the naming rules above wherever the language leaves the choice, so a
+name reads the same on both sides of the C++ boundary.
+
+- `snake_case` for ids, properties, signals, functions, parameters and locals:
+  `search_model`, `icon_name`, `status_requested`. Model roles, contribution
+  points and setting keys, which QML reads as names, follow.
+- Types are `CamelCase`, because QML requires a type's name to start with a
+  capital: components and their files, inline components, enums and their
+  values, and the names `QML_NAMED_ELEMENT` gives — `SearchPane.qml`,
+  `SearchModel`.
+- QML names the handlers, not us: `on` and the signal's name with its first
+  letter capitalised, and for a property's change the property's name with
+  `Changed` after it. `status_requested` is handled by `onStatus_requested`,
+  and a change of `icon_name` by `onIcon_nameChanged`.
+- What Qt names keeps Qt's spelling: `currentIndex`, `implicitHeight`,
+  `modelData`.
 
 ## Modern C++
 

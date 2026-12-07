@@ -7,12 +7,20 @@
 /// LICENSING.md for the alternative MIT license available by arrangement.
 ///
 #include "amps_gui.hpp"
+#include "dummy_catalogue.hpp"
+#include "dummy_player.hpp"
+#include "playlist_model.hpp"
+#include "search_model.hpp"
 
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QObject>
 #include <QQmlApplicationEngine>
+#include <QString>
+#include <QVariant>
+#include <QVariantMap>
 
+#include <cstddef>
 #include <memory>
 
 namespace amps
@@ -32,7 +40,18 @@ auto amps_gui::run(const int argc, char** argv) -> int
 {
   argc_ = argc;
   app_ = std::make_unique<QGuiApplication>(argc_, argv);
+  static constexpr auto catalogue_size = std::size_t{5000};
+  catalogue_ = make_dummy_catalogue(catalogue_size);
+  playlist_ = std::make_unique<playlist_model>(catalogue_);
+  search_ = std::make_unique<search_model>(catalogue_);
+  player_ = std::make_unique<dummy_player>(*playlist_);
   engine_ = std::make_unique<QQmlApplicationEngine>();
+  engine_->setInitialProperties(
+    QVariantMap{
+      {  QStringLiteral("search_model"),   QVariant::fromValue(search_.get())},
+      {QStringLiteral("playlist_model"), QVariant::fromValue(playlist_.get())},
+      {        QStringLiteral("player"),   QVariant::fromValue(player_.get())},
+  });
 
   QObject::connect(
     engine_.get(),
