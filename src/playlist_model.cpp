@@ -37,8 +37,12 @@ auto initial_entries(const std::span<const amps::media_entry> catalogue) -> std:
 {
   static constexpr auto stride = std::size_t{37};
   static constexpr auto initial_count = std::size_t{24};
-  return catalogue |
-         std::views::stride(stride) |
+  // Picked by index rather than with std::views::stride, which Apple's libc++
+  // does not have yet.
+  const auto picks = (catalogue.size() + stride - 1) / stride;
+  return std::views::iota(std::size_t{0}, picks) |
+         std::views::transform(
+           [catalogue](const std::size_t i) -> const amps::media_entry& { return catalogue[i * stride]; }) |
          std::views::filter(
            [](const amps::media_entry& entry) -> bool { return entry.kind != amps::media_kind::playlist; }) |
          std::views::take(initial_count) |

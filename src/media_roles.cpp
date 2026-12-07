@@ -20,6 +20,31 @@
 #include <chrono>
 #include <utility>
 
+namespace
+{
+
+///
+/// The day as a QDate.
+///
+/// QDate has a constructor from std::chrono::year_month_day, but Qt declares
+/// it only where the library claims all of C++20's <chrono> through
+/// __cpp_lib_chrono. libc++ does not, for want of the time zone database, so
+/// on macOS the constructor is missing; this builds the date from its parts.
+///
+/// \param day The day.
+/// \return The same day.
+///
+auto to_qdate(const std::chrono::sys_days day) -> QDate
+{
+  const auto date = std::chrono::year_month_day{day};
+  return QDate{
+    static_cast<int>(date.year()),
+    static_cast<int>(static_cast<unsigned>(date.month())),
+    static_cast<int>(static_cast<unsigned>(date.day()))};
+}
+
+} // namespace
+
 namespace amps
 {
 
@@ -50,7 +75,7 @@ auto media_data(const media_entry& entry, const int role) -> QVariant
   case media_role::artist: return QString::fromStdString(entry.artist);
   case media_role::album: return QString::fromStdString(entry.album);
   case media_role::kind: return media_kind_name(entry.kind);
-  case media_role::date_added: return QDate{std::chrono::year_month_day{entry.date_added}};
+  case media_role::date_added: return to_qdate(entry.date_added);
   case media_role::duration: return QVariant::fromValue(static_cast<qlonglong>(entry.duration.count()));
   case media_role::art_hue: return entry.art_hue;
   }
