@@ -244,6 +244,10 @@ if(AMPS_GUI)
   target_link_libraries(amps PRIVATE Qt6::Quick)
 endif()
 
+# After the sources from src are all in: cmake/warnings.cmake says why.
+include(cmake/warnings.cmake)
+amps_target_warnings(amps)
+
 # ---- Coverage ----
 
 # --coverage is understood by both GCC and Clang and emits gcov-format data.

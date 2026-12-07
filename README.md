@@ -31,6 +31,11 @@ build amps without Qt, as the installers do until they deploy it.
 cmake -S . -B build -G Ninja && cmake --build build && ./build/amps
 ```
 
+amps builds with its compiler's warnings turned up high, and every warning is
+an error; [`cmake/warnings.cmake`](cmake/warnings.cmake) lists them. A compiler
+newer than CI's may warn about something new: to build anyway, configure with
+`--compile-no-warning-as-error`.
+
 ## Testing
 
 Smoke tests run the executable, plain and with `--help` and `--version`. With
