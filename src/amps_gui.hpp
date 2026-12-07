@@ -23,7 +23,9 @@ class QQmlApplicationEngine;
 namespace amps
 {
 
-// Held through std::unique_ptr only, for the same reason: they are QObjects.
+// Held through std::unique_ptr only, for the same reason: they are QObjects,
+// or hold Qt types.
+class catalogue_search;
 class dummy_player;
 class playlist_model;
 class search_model;
@@ -65,11 +67,13 @@ public:
 
 private:
   // Declared in this order because QGuiApplication keeps a reference to argc_,
-  // the models keep references to the catalogue and the player to the
-  // playlist, and the engine, whose QML uses all of them, has to go first.
+  // the playlist and the search backend keep references to the catalogue, the
+  // search model to the backend and the player to the playlist, and the
+  // engine, whose QML uses all of them, has to go first.
   int argc_ = 0;
   std::unique_ptr<QGuiApplication> app_;
   std::vector<media_entry> catalogue_;
+  std::unique_ptr<catalogue_search> search_backend_;
   std::unique_ptr<playlist_model> playlist_;
   std::unique_ptr<search_model> search_;
   std::unique_ptr<dummy_player> player_;

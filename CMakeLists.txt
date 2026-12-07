@@ -193,6 +193,21 @@ if(AMPS_GUI)
     set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${alias})
   endforeach()
 
+  # The search, apart from the rest of the module's sources because the tests
+  # build it too.
+  set(amps_search_sources
+      src/catalogue_search.cpp
+      src/catalogue_search.hpp
+      src/dummy_catalogue.cpp
+      src/dummy_catalogue.hpp
+      src/media_entry.hpp
+      src/media_roles.cpp
+      src/media_roles.hpp
+      src/search_backend.hpp
+      src/search_model.cpp
+      src/search_model.hpp
+      src/search_request.hpp)
+
   # The module's output directory is moved off its default, build/Amps, which
   # is the same path as the amps executable on a case-insensitive file system.
   # The C++ sources hold the models and the player that Main.qml is handed.
@@ -200,12 +215,9 @@ if(AMPS_GUI)
     URI Amps
     QML_FILES ${amps_qml_files}
     RESOURCES ${amps_qml_resources}
-    SOURCES src/dummy_catalogue.cpp src/dummy_catalogue.hpp
+    SOURCES ${amps_search_sources}
             src/dummy_player.cpp src/dummy_player.hpp
-            src/media_entry.hpp
-            src/media_roles.cpp src/media_roles.hpp
             src/playlist_model.cpp src/playlist_model.hpp
-            src/search_model.cpp src/search_model.hpp
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/Amps)
   target_sources(amps PRIVATE src/amps_gui.cpp)
   target_compile_definitions(amps PRIVATE AMPS_GUI)
@@ -215,25 +227,27 @@ endif()
 # ---- Coverage ----
 
 # --coverage is understood by both GCC and Clang and emits gcov-format data.
-# Only amps is instrumented; libarude has an option of its own, which is left
-# off because its coverage is measured in its own repository.
+# Only amps' own targets are instrumented; libarude has an option of its own,
+# which is left off because its coverage is measured in its own repository.
 #
-# Once amps runs threads through its own code, add -fprofile-update=atomic, as
-# libarude does: plain counters race, a lost update can leave a line's count
-# negative, and gcovr then refuses the whole report.
+# -fprofile-update=atomic because amps runs threads through its own code: the
+# search model searches on a worker thread. Plain counters race, a lost update
+# can leave a line's count negative, and gcovr then refuses the whole report.
 option(AMPS_ENABLE_COVERAGE "Build with coverage instrumentation" OFF)
 
+set(amps_coverage_options --coverage -fprofile-update=atomic -O0 -g)
+
 if(AMPS_ENABLE_COVERAGE)
-  target_compile_options(amps PRIVATE --coverage -O0 -g)
+  target_compile_options(amps PRIVATE ${amps_coverage_options})
   target_link_options(amps PRIVATE --coverage)
 endif()
 
 # ---- Tests ----
 
-# There is no test suite yet, only smoke tests of the executable. Running it
-# without arguments starts the window when there is one, which nobody closes,
-# so that test needs AMPS_GUI off. --help and --version exercise the CLI11
-# module as well as the build.
+# Smoke tests of the executable, and a test suite for what can be tested apart
+# from the window. Running amps without arguments starts the window when there
+# is one, which nobody closes, so that test needs AMPS_GUI off. --help and
+# --version exercise the CLI11 module as well as the build.
 include(CTest)
 
 if(BUILD_TESTING)
@@ -242,6 +256,40 @@ if(BUILD_TESTING)
   endif()
   add_test(NAME amps.help COMMAND amps --help)
   add_test(NAME amps.version COMMAND amps --version)
+
+  # The search is Qt code, so its tests need Qt as the window does. Catch2, as
+  # libarude uses, with a main of the tests' own, which starts the Qt
+  # application the search model posts its results through.
+  if(AMPS_GUI)
+    CPMAddPackage("gh:catchorg/Catch2@3.16.1")
+
+    # Catch2 asks only for cxx_std_14. Built below our standard, the library
+    # half never sees std::string_view and leaves StringMaker<std::string_view>
+    # undefined; libarude's CMakeLists.txt has the whole story.
+    set_target_properties(Catch2 PROPERTIES CXX_STANDARD ${AMPS_CXX_STANDARD}
+                                            CXX_STANDARD_REQUIRED ON
+                                            CXX_EXTENSIONS OFF)
+
+    file(GLOB amps_test_sources CONFIGURE_DEPENDS test/*.cpp test/*.hpp)
+    add_executable(amps_test ${amps_test_sources} ${amps_search_sources})
+    # The include root, and the project root so the tests include their
+    # helpers as test/... rather than by relative path.
+    target_include_directories(amps_test PRIVATE src ${PROJECT_SOURCE_DIR})
+    set_target_properties(amps_test PROPERTIES CXX_STANDARD ${AMPS_CXX_STANDARD}
+                                               CXX_STANDARD_REQUIRED ON
+                                               CXX_EXTENSIONS OFF)
+    target_compile_options(amps_test PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissive->")
+    target_link_libraries(amps_test PRIVATE libarude Qt6::Core Qt6::QmlIntegration Catch2::Catch2)
+    if(AMPS_ENABLE_COVERAGE)
+      target_compile_options(amps_test PRIVATE ${amps_coverage_options})
+      target_link_options(amps_test PRIVATE --coverage)
+    endif()
+
+    # catch_discover_tests registers each test case with CTest individually.
+    list(APPEND CMAKE_MODULE_PATH "${Catch2_SOURCE_DIR}/extras")
+    include(Catch)
+    catch_discover_tests(amps_test)
+  endif()
 endif()
 
 # ---- Install ----

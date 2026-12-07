@@ -147,7 +147,7 @@ Rectangle {
 
         Label {
             text: !root.search_model.active ? "" : root.search_model.match_count === 1 ? qsTr("1 result") : qsTr("%1 results").arg(Format.count(root.search_model.match_count))
-            visible: root.search_model.active
+            visible: root.search_model.active && root.search_model.match_count >= 0
             color: Theme.subdued
             font.pixelSize: Theme.font_small
             Layout.leftMargin: Theme.padding
@@ -233,7 +233,7 @@ Rectangle {
                 width: parent.width - 2 * Theme.padding
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                visible: results.count === 0
+                visible: results.count === 0 && (!root.search_model.active || root.search_model.match_count === 0)
                 color: Theme.subdued
                 font.pixelSize: Theme.font_title
                 text: !root.search_model.active ? qsTr("Type at least %1 characters to search.").arg(root.search_model.min_query_length) : qsTr("Nothing found for “%1”.").arg(root.search_model.query.trim())

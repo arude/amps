@@ -7,6 +7,7 @@
 /// LICENSING.md for the alternative MIT license available by arrangement.
 ///
 #include "amps_gui.hpp"
+#include "catalogue_search.hpp"
 #include "dummy_catalogue.hpp"
 #include "dummy_player.hpp"
 #include "playlist_model.hpp"
@@ -43,7 +44,8 @@ auto amps_gui::run(const int argc, char** argv) -> int
   static constexpr auto catalogue_size = std::size_t{5000};
   catalogue_ = make_dummy_catalogue(catalogue_size);
   playlist_ = std::make_unique<playlist_model>(catalogue_);
-  search_ = std::make_unique<search_model>(catalogue_);
+  search_backend_ = std::make_unique<catalogue_search>(catalogue_);
+  search_ = std::make_unique<search_model>(*search_backend_);
   player_ = std::make_unique<dummy_player>(*playlist_);
   engine_ = std::make_unique<QQmlApplicationEngine>();
   engine_->setInitialProperties(
