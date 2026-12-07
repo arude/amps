@@ -14,25 +14,21 @@
 #include "search_backend.hpp"
 #include "search_model.hpp"
 #include "search_request.hpp"
+#include "test/wait_until.hpp"
 
 #include "arude/exception.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractItemModel>
-#include <QCoreApplication>
-#include <QEventLoop>
 #include <QMetaObject>
 #include <QObject>
 #include <QString>
-#include <QTimer>
 
 #include <algorithm>
 #include <atomic>
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <limits>
 #include <span>
 #include <stop_token>
@@ -43,23 +39,9 @@
 namespace
 {
 
-// Runs the event loop until done() holds, or five seconds have gone.
-auto wait_until(const std::function<bool()>& done) -> bool
-{
-  static constexpr auto patience = std::chrono::seconds{5};
-  auto timeout = QTimer{};
-  timeout.setSingleShot(true);
-  timeout.start(patience);
-  while(!done() && timeout.isActive())
-  {
-    QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents);
-  }
-  return done();
-}
-
 auto wait_for_search(const amps::search_model& model) -> bool
 {
-  return wait_until([&model] -> bool { return !model.searching(); });
+  return amps::test::wait_until([&model] -> bool { return !model.searching(); });
 }
 
 // The ids of the rows the model has loaded.
@@ -208,7 +190,7 @@ TEST_CASE("search_model loads the rest of the matches a batch at a time")
     model.fetchMore({});
     // One batch at a time: the view asks again once this one is in.
     CHECK_FALSE(model.canFetchMore({}));
-    REQUIRE(wait_until([&model, rows] -> bool { return model.rowCount({}) > rows; }));
+    REQUIRE(amps::test::wait_until([&model, rows] -> bool { return model.rowCount({}) > rows; }));
   }
 
   CHECK(model.rowCount({}) == model.match_count());

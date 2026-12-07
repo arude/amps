@@ -41,10 +41,10 @@ newer than CI's may warn about something new: to build anyway, configure with
 Smoke tests run the executable, plain and with `--help` and `--version`. With
 the window built, the plain run is `amps.gui`: it opens the window on Qt's
 offscreen platform, needing no display, quits after three seconds, and fails
-on any warning Qt or the QML prints on the way. The search has a
-[Catch2](https://github.com/catchorg/Catch2) suite in `test`, built as
-`amps_test` along with the window, since the search is Qt code. Everything is
-registered with CTest:
+on any warning Qt or the QML prints on the way. The window's C++, its models,
+player and search, has a [Catch2](https://github.com/catchorg/Catch2) suite in
+`test`, built as `amps_test` along with the window, since all of it is Qt
+code. None of it needs a display. Everything is registered with CTest:
 
 ```sh
 ctest --test-dir build --output-on-failure

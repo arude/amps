@@ -192,16 +192,20 @@ if(AMPS_GUI)
     set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${alias})
   endforeach()
 
-  # The search, apart from the rest of the module's sources because the tests
-  # build it too.
-  set(amps_search_sources
+  # The models, the player and the search: every C++ source of the module,
+  # apart from the rest because the tests build them too.
+  set(amps_model_sources
       src/catalogue_search.cpp
       src/catalogue_search.hpp
       src/dummy_catalogue.cpp
       src/dummy_catalogue.hpp
+      src/dummy_player.cpp
+      src/dummy_player.hpp
       src/media_entry.hpp
       src/media_roles.cpp
       src/media_roles.hpp
+      src/playlist_model.cpp
+      src/playlist_model.hpp
       src/search_backend.hpp
       src/search_model.cpp
       src/search_model.hpp
@@ -220,9 +224,7 @@ if(AMPS_GUI)
     DEPENDENCIES QtQml.Models
     QML_FILES ${amps_qml_files}
     RESOURCES ${amps_qml_resources}
-    SOURCES ${amps_search_sources}
-            src/dummy_player.cpp src/dummy_player.hpp
-            src/playlist_model.cpp src/playlist_model.hpp
+    SOURCES ${amps_model_sources}
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/Amps)
 
   # amps_qmllint, which qt_add_qml_module defines, lints the module's own
@@ -310,10 +312,12 @@ if(BUILD_TESTING)
   add_test(NAME amps.help COMMAND amps --help)
   add_test(NAME amps.version COMMAND amps --version)
 
-  # The search is Qt code, so its tests need Qt as the window does. Catch2, as
-  # libarude uses, with a main of the tests' own, which starts the Qt
-  # application the search model posts its results through.
+  # The models, the player and the search are Qt code, so their tests need Qt
+  # as the window does. Catch2, as libarude uses, with a main of the tests'
+  # own, which starts the Qt application the search model posts its results
+  # through. Qt Test only for QSignalSpy, which counts a signal's emissions.
   if(AMPS_GUI)
+    find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
     CPMAddPackage("gh:catchorg/Catch2@3.16.1")
 
     # Catch2 asks only for cxx_std_14. Built below our standard, the library
@@ -324,7 +328,7 @@ if(BUILD_TESTING)
                                             CXX_EXTENSIONS OFF)
 
     file(GLOB amps_test_sources CONFIGURE_DEPENDS test/*.cpp test/*.hpp)
-    add_executable(amps_test ${amps_test_sources} ${amps_search_sources})
+    add_executable(amps_test ${amps_test_sources} ${amps_model_sources})
     # The include root, and the project root so the tests include their
     # helpers as test/... rather than by relative path.
     target_include_directories(amps_test PRIVATE src ${PROJECT_SOURCE_DIR})
@@ -332,7 +336,8 @@ if(BUILD_TESTING)
                                                CXX_STANDARD_REQUIRED ON
                                                CXX_EXTENSIONS OFF)
     target_compile_options(amps_test PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissive->")
-    target_link_libraries(amps_test PRIVATE libarude Qt6::Core Qt6::QmlIntegration Catch2::Catch2)
+    target_link_libraries(amps_test PRIVATE libarude Qt6::Core Qt6::QmlIntegration Qt6::Test Catch2::Catch2)
+    amps_target_warnings(amps_test)
     if(AMPS_ENABLE_COVERAGE)
       target_compile_options(amps_test PRIVATE ${amps_coverage_options})
       target_link_options(amps_test PRIVATE --coverage)

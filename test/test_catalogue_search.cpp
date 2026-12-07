@@ -97,7 +97,7 @@ TEST_CASE("catalogue_search sorts by date added, newest first, then by name")
   auto search = amps::catalogue_search{catalogue};
 
   CHECK(
-    amps::test::titles(all_rows(search, {.order = amps::search_order::date_added})) ==
+    amps::test::titles(all_rows(search, {.text = {}, .order = amps::search_order::date_added})) ==
     std::vector<std::string>{"Delta", "Alpha", "Bravo", "Charlie"});
 }
 
@@ -110,10 +110,10 @@ TEST_CASE("catalogue_search lets through only the kinds asked for")
   };
   auto search = amps::catalogue_search{catalogue};
 
-  CHECK(amps::test::ids(all_rows(search, {.audio = false})) == std::vector<std::uint64_t>{2, 3});
-  CHECK(amps::test::ids(all_rows(search, {.video = false})) == std::vector<std::uint64_t>{3, 1});
-  CHECK(amps::test::ids(all_rows(search, {.playlists = false})) == std::vector<std::uint64_t>{2, 1});
-  CHECK(search.count({.audio = false, .video = false, .playlists = false}, never()) == 0);
+  CHECK(amps::test::ids(all_rows(search, {.text = {}, .audio = false})) == std::vector<std::uint64_t>{2, 3});
+  CHECK(amps::test::ids(all_rows(search, {.text = {}, .video = false})) == std::vector<std::uint64_t>{3, 1});
+  CHECK(amps::test::ids(all_rows(search, {.text = {}, .playlists = false})) == std::vector<std::uint64_t>{2, 1});
+  CHECK(search.count({.text = {}, .audio = false, .video = false, .playlists = false}, never()) == 0);
 }
 
 TEST_CASE("catalogue_search pages through the matches")
