@@ -105,8 +105,7 @@ endif()
 
 # ---- Qt ----
 
-# The window is Qt Quick, with its UI in QML. The installers switch it off for
-# now, because they do not deploy Qt yet.
+# The window is Qt Quick, with its UI in QML.
 option(AMPS_GUI "Build the Qt Quick window" ON)
 
 if(AMPS_GUI)
@@ -369,10 +368,15 @@ include(GNUInstallDirs)
 install(TARGETS amps RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 # Windows has no Qt to depend on, so amps brings its own: windeployqt copies
-# the Qt libraries, plugins and QML modules amps uses into the install
-# directory, with a qt.conf telling Qt where they are. The Linux packages
-# depend on the distribution's Qt instead; cmake/packaging.cmake lists the
-# parts of it amps needs.
+# the Qt libraries and plugins amps uses into the install directory, with a
+# qt.conf telling Qt where they are. The Linux packages depend on the
+# distribution's Qt instead; cmake/packaging.cmake lists the parts of it amps
+# needs.
+#
+# windeployqt finds the QML modules to copy by scanning src/qml for imports.
+# qt_generate_deploy_qml_app_script would take them from a list Qt records
+# when it finalises the target, but only for a target qt_add_executable made,
+# and amps made that way no longer compiles its import of CLI11's module.
 #
 # Without the compiler runtime, which InstallRequiredSystemLibraries below
 # installs as DLLs, where windeployqt would add Microsoft's redistributable
@@ -380,11 +384,16 @@ install(TARGETS amps RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 # Direct3D on Windows, and the renderer would add 20 MB for machines with no
 # working graphics driver.
 if(AMPS_GUI AND WIN32)
-  qt_generate_deploy_qml_app_script(
+  qt_generate_deploy_script(
     TARGET amps
     OUTPUT_SCRIPT amps_deploy_script
-    NO_COMPILER_RUNTIME
-    DEPLOY_TOOL_OPTIONS --no-opengl-sw)
+    CONTENT "
+qt_deploy_runtime_dependencies(
+  EXECUTABLE \"$<TARGET_FILE:amps>\"
+  GENERATE_QT_CONF
+  NO_COMPILER_RUNTIME
+  DEPLOY_TOOL_OPTIONS --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/src/qml\" --no-opengl-sw)
+")
   install(SCRIPT ${amps_deploy_script})
 endif()
 
