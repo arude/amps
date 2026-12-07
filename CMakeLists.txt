@@ -210,14 +210,21 @@ if(AMPS_GUI)
   # The module's output directory is moved off its default, build/Amps, which
   # is the same path as the amps executable on a case-insensitive file system.
   # The C++ sources hold the models and the player that Main.qml is handed.
+  #
+  # The models derive from QAbstractListModel, whose QML type is in
+  # QtQml.Models, so the module depends on that. Without it Qt 6.8's qmllint
+  # cannot follow the models' base classes to QObject, and warns wherever one
+  # is used as an object, as a Connections target.
   qt_add_qml_module(amps
     URI Amps
+    DEPENDENCIES QtQml.Models
     QML_FILES ${amps_qml_files}
     RESOURCES ${amps_qml_resources}
     SOURCES ${amps_search_sources}
             src/dummy_player.cpp src/dummy_player.hpp
             src/playlist_model.cpp src/playlist_model.hpp
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/Amps)
+
   # amps_qmllint, which qt_add_qml_module defines, lints the module's own
   # types and none of the addons, which are not part of the module. This lints
   # them against the module as the build tree holds it, as amps will load

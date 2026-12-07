@@ -6,19 +6,22 @@
 
 import QtQuick
 import QtQuick.Controls.Basic
+// Overlay is a template type. Qt 6.8's qmllint does not find it through the
+// Basic style, so it is named from the templates, as Qt's own styles do.
+import QtQuick.Templates as T
 
 // A modal dialog in the theme's colours, centred over the window, with its
 // title as a heading.
 Dialog {
     id: root
 
-    parent: Overlay.overlay
+    parent: T.Overlay.overlay
     anchors.centerIn: parent
     modal: true
     padding: 24
     topPadding: 8
 
-    Overlay.modal: Rectangle {
+    T.Overlay.modal: Rectangle {
         color: "#b3000000"
     }
 
