@@ -245,8 +245,6 @@ jobs:
       # Windows on its own platform plugin, which is the one windeployqt
       # deploys.
       - name: Run
-        env:
-          QML_IMPORT_TRACE: 1
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
             export QT_QPA_PLATFORM=offscreen

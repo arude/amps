@@ -377,7 +377,8 @@ install(TARGETS amps RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 # distribution's Qt instead; cmake/packaging.cmake lists the parts of it amps
 # needs.
 #
-# windeployqt finds the QML modules to copy by scanning src/qml for imports.
+# windeployqt finds the QML modules to copy by scanning src/qml for imports,
+# and packaging/qml for those Qt makes itself at run time.
 # qt_generate_deploy_qml_app_script would take them from a list Qt records
 # when it finalises the target, but only for a target qt_add_executable made,
 # and amps made that way no longer compiles its import of CLI11's module.
@@ -396,7 +397,10 @@ qt_deploy_runtime_dependencies(
   EXECUTABLE \"$<TARGET_FILE:amps>\"
   GENERATE_QT_CONF
   NO_COMPILER_RUNTIME
-  DEPLOY_TOOL_OPTIONS --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/src/qml\" --no-opengl-sw)
+  DEPLOY_TOOL_OPTIONS
+    --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/src/qml\"
+    --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/packaging/qml\"
+    --no-opengl-sw)
 ")
   install(SCRIPT ${amps_deploy_script})
 endif()
