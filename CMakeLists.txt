@@ -310,6 +310,12 @@ if(BUILD_TESTING)
       # looking. amps asks for no font of its own, so that warning is about the
       # plugin, not amps, and the category it comes in is switched off.
       list(APPEND amps_gui_test_environment QT_LOGGING_RULES=qt.qpa.fonts.warning=false)
+    elseif(WIN32)
+      # On Windows the offscreen plugin reads fonts from a directory, by default
+      # one in Qt's installation, which Qt does not ship fonts in, and warns that
+      # it finds none. Windows' own fonts serve instead.
+      file(TO_CMAKE_PATH "$ENV{SystemRoot}/Fonts" amps_windows_fonts)
+      list(APPEND amps_gui_test_environment "QT_QPA_FONTDIR=${amps_windows_fonts}")
     endif()
     set_tests_properties(
       amps.gui
@@ -355,9 +361,11 @@ if(BUILD_TESTING)
     endif()
 
     # catch_discover_tests registers each test case with CTest individually.
+    # The slowest takes about ten seconds; one that hangs fails after a minute
+    # rather than CTest's default of 25.
     list(APPEND CMAKE_MODULE_PATH "${Catch2_SOURCE_DIR}/extras")
     include(Catch)
-    catch_discover_tests(amps_test)
+    catch_discover_tests(amps_test PROPERTIES TIMEOUT 60)
   endif()
 endif()
 
