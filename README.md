@@ -63,14 +63,16 @@ cmake --build build --target amps_qmllint amps_qmllint_addons
 The [coverage workflow](.github/workflows/coverage.yml) measures line coverage
 of amps' own sources with GCC and [gcovr](https://gcovr.com), and uploads it to
 [Codecov](https://codecov.io/gh/arude/amps). libarude, CLI11 and everything
-else fetched into `_deps` are left out. To do the same locally:
+else fetched into `_deps` are left out, as is the code Qt generates into the
+build tree. The QML is not measured: gcov sees only C++. To do the same
+locally:
 
 ```sh
 cmake -S . -B build-coverage -G Ninja -DCMAKE_CXX_COMPILER=g++ \
-  -DCMAKE_BUILD_TYPE=Debug -DAMPS_GUI=OFF -DAMPS_ENABLE_COVERAGE=ON
+  -DCMAKE_BUILD_TYPE=Debug -DAMPS_ENABLE_COVERAGE=ON
 cmake --build build-coverage
 ctest --test-dir build-coverage
-gcovr --root . --exclude '.*/_deps/.*' --exclude 'test/.*' \
+gcovr --root . --exclude '.*/_deps/.*' --exclude 'build-coverage/.*' --exclude 'test/.*' \
   --merge-lines --exclude-throw-branches --print-summary --txt build-coverage/coverage.txt build-coverage
 ```
 

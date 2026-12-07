@@ -20,6 +20,8 @@ jobs:
       # 6.8.0, the oldest CMakeLists.txt accepts, so that minimum is one a
       # build has met rather than one assumed; the other two against the
       # newest release, so a change in Qt shows up here before users see it.
+      # One more builds amps without the window, so that AMPS_GUI=OFF, which
+      # nothing else builds, keeps working.
       matrix:
         include:
           - name: Linux / GCC
@@ -37,6 +39,9 @@ jobs:
             os: macos-latest
             cxx: clang++
             qt: 6.12.*
+          - name: Linux / GCC, no window
+            os: ubuntu-latest
+            cxx: g++
 
     steps:
       - uses: actions/checkout@v4
@@ -53,11 +58,12 @@ jobs:
       # Their default set of modules has everything amps needs, the SVG image
       # plugin included. Qt Gui's CMake package wants the OpenGL and EGL
       # headers, which the Linux runners lack.
-      - if: runner.os == 'Linux'
+      - if: runner.os == 'Linux' && matrix.qt
         name: Install Qt's build dependencies
         run: sudo apt-get update && sudo apt-get install -y libgl-dev libegl-dev libxkbcommon-dev
 
-      - uses: jurplel/install-qt-action@v4
+      - if: matrix.qt
+        uses: jurplel/install-qt-action@v4
         with:
           version: ${{ matrix.qt }}
           cache: true
@@ -65,7 +71,12 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          args=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR")
+          args=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug)
+          if [ -n "${{ matrix.qt }}" ]; then
+            args+=("-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR")
+          else
+            args+=(-DAMPS_GUI=OFF)
+          fi
           if [ -n "${{ matrix.cxx }}" ]; then
             args+=(-DCMAKE_CXX_COMPILER=${{ matrix.cxx }})
           fi
@@ -82,12 +93,14 @@ jobs:
       # reads that limit only from its command line, which amps_qmllint gives
       # no way to set. So the step fails on a warning in the output instead,
       # whichever Qt printed it.
-      - name: Lint QML
+      - if: matrix.qt
+        name: Lint QML
         shell: bash
         run: |
           cmake --build build --target amps_qmllint amps_qmllint_addons 2>&1 | tee build/qmllint.log
           ! grep -E '^(Warning|Error):' build/qmllint.log
 
-      # The smoke tests registered in CMakeLists.txt, amps.gui among them.
+      # The smoke tests registered in CMakeLists.txt and, with the window, the
+      # Catch2 suite in test/.
       - name: Test
         run: ctest --test-dir build --output-on-failure
