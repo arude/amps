@@ -84,7 +84,8 @@ jobs:
           Add-Content $env:GITHUB_PATH $tools
           & (Join-Path $tools wix) extension add --global WixToolset.UI.wixext/6.0.2
 
-      # No Qt on the runners yet, so the window is left out; see AMPS_GUI.
+      # The installers do not deploy Qt yet, so the window is left out; see
+      # AMPS_GUI.
       - name: Configure
         run: |
           args=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DAMPS_GUI=OFF)

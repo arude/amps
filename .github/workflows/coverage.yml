@@ -19,8 +19,12 @@ jobs:
       - uses: lukka/get-cmake@latest
 
       # GCC rather than Clang: --coverage emits gcov data directly, which
-      # gcovr reads without the llvm-profdata step Clang would need. No Qt on
-      # the runners yet, so the window is left out, as in build.yml.
+      # gcovr reads without the llvm-profdata step Clang would need.
+      #
+      # Without the window, as the installers are built. build.yml builds it
+      # everywhere, so this is the one job on every pull request that builds
+      # amps without Qt; the installers' jobs run only when the packaging
+      # changes. The cost is that the report leaves out the window's code.
       - name: Configure with coverage
         run: |
           cmake -S . -B build -G Ninja \

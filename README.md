@@ -24,8 +24,8 @@ Layouts, and Qt's SVG image plugin for the icons; on Ubuntu,
 `qt6-declarative-dev`, `qml6-module-qtquick-controls`,
 `qml6-module-qtquick-layouts` and `qt6-svg-plugins`. Its UI is in `src/qml`,
 and the parts of it that addons build are in `src/qml/addons`. For now it shows
-dummy data, and the player plays nothing. Configure with `-DAMPS_GUI=OFF` to build amps without Qt, as CI and
-the installers do until they deploy it.
+dummy data, and the player plays nothing. Configure with `-DAMPS_GUI=OFF` to
+build amps without Qt, as the installers do until they deploy it.
 
 ```sh
 cmake -S . -B build -G Ninja && cmake --build build && ./build/amps
@@ -33,15 +33,24 @@ cmake -S . -B build -G Ninja && cmake --build build && ./build/amps
 
 ## Testing
 
-Smoke tests run the executable, plain and with `--help` and `--version`; the
-plain run is left out when the window is built, since nobody would close it.
-The search has a [Catch2](https://github.com/catchorg/Catch2) suite in `test`,
-built as `amps_test` along with the window, since the search is Qt code. CI
-builds without Qt for now, so only the smoke tests run there. Everything is
+Smoke tests run the executable, plain and with `--help` and `--version`. With
+the window built, the plain run is `amps.gui`: it opens the window on Qt's
+offscreen platform, needing no display, quits after three seconds, and fails
+on any warning Qt or the QML prints on the way. The search has a
+[Catch2](https://github.com/catchorg/Catch2) suite in `test`, built as
+`amps_test` along with the window, since the search is Qt code. Everything is
 registered with CTest:
 
 ```sh
 ctest --test-dir build --output-on-failure
+```
+
+Two targets lint the QML: `amps_qmllint` the module's own types, and
+`amps_qmllint_addons` the bundled addons, which are not part of the module.
+CI runs both:
+
+```sh
+cmake --build build --target amps_qmllint amps_qmllint_addons
 ```
 
 ### Measuring coverage
