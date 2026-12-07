@@ -53,8 +53,10 @@ jobs:
       - if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
 
-      # Qt's own binaries rather than a package manager's: Ubuntu's are older
-      # than 6.8, and this way every platform gets the version asked for.
+      # Qt's own binaries rather than a package manager's, so that every
+      # platform gets the exact release the matrix asks for: no distribution
+      # ships both 6.8.0 and the newest. The installed packages are checked
+      # against the distributions' own Qt in package.yml.
       # Their default set of modules has everything amps needs, the SVG image
       # plugin included. Qt Gui's CMake package wants the OpenGL and EGL
       # headers, which the Linux runners lack.
