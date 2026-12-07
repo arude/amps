@@ -105,9 +105,8 @@ endif()
 
 # ---- Qt ----
 
-# The window is Qt Quick, with its UI in QML. The CI builds and the installers
-# switch it off for now: none of them install or deploy Qt yet, and the smoke
-# test would wait forever on a window nobody closes.
+# The window is Qt Quick, with its UI in QML. The installers switch it off for
+# now, because they do not deploy Qt yet.
 option(AMPS_GUI "Build the Qt Quick window" ON)
 
 if(AMPS_GUI)
@@ -219,6 +218,20 @@ if(AMPS_GUI)
             src/dummy_player.cpp src/dummy_player.hpp
             src/playlist_model.cpp src/playlist_model.hpp
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/Amps)
+  # amps_qmllint, which qt_add_qml_module defines, lints the module's own
+  # types and none of the addons, which are not part of the module. This lints
+  # them against the module as the build tree holds it, as amps will load
+  # them, so it waits for the type registrations that amps_qmllint also waits
+  # for.
+  set(amps_qml_addons ${amps_qml_resources})
+  list(FILTER amps_qml_addons INCLUDE REGEX "\\.qml$")
+  add_custom_target(amps_qmllint_addons
+    COMMAND $<TARGET_FILE:Qt6::qmllint> -I ${CMAKE_CURRENT_BINARY_DIR}/qml ${amps_qml_addons}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Linting the bundled addons' QML"
+    VERBATIM)
+  add_dependencies(amps_qmllint_addons all_qmltyperegistrations)
+
   target_sources(amps PRIVATE src/amps_gui.cpp)
   target_compile_definitions(amps PRIVATE AMPS_GUI)
   target_link_libraries(amps PRIVATE Qt6::Quick)
