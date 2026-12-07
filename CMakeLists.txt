@@ -283,11 +283,21 @@ include(CTest)
 if(BUILD_TESTING)
   if(AMPS_GUI)
     add_test(NAME amps.gui COMMAND amps --quit-after 3000)
+    set(amps_gui_test_environment
+        QT_QPA_PLATFORM=offscreen
+        "QT_MESSAGE_PATTERN=%{if-warning}amps.gui: warning: %{endif}%{if-critical}amps.gui: critical: %{endif}%{if-fatal}amps.gui: fatal: %{endif}%{message}"
+    )
+    if(APPLE)
+      # The offscreen plugin's theme asks for a system font named "Sans Serif",
+      # which macOS does not have, and Core Text warns about the time it spent
+      # looking. amps asks for no font of its own, so that warning is about the
+      # plugin, not amps, and the category it comes in is switched off.
+      list(APPEND amps_gui_test_environment QT_LOGGING_RULES=qt.qpa.fonts.warning=false)
+    endif()
     set_tests_properties(
       amps.gui
       PROPERTIES
-        ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;QT_MESSAGE_PATTERN=%{if-warning}amps.gui: warning: %{endif}%{if-critical}amps.gui: critical: %{endif}%{if-fatal}amps.gui: fatal: %{endif}%{message}"
+        ENVIRONMENT "${amps_gui_test_environment}"
         FAIL_REGULAR_EXPRESSION "amps\\.gui: (warning|critical|fatal): "
         TIMEOUT 60)
   else()
