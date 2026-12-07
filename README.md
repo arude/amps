@@ -25,7 +25,7 @@ Layouts, and Qt's SVG image plugin for the icons; on Ubuntu,
 `qml6-module-qtquick-layouts` and `qt6-svg-plugins`. Its UI is in `src/qml`,
 and the parts of it that addons build are in `src/qml/addons`. For now it shows
 dummy data, and the player plays nothing. Configure with `-DAMPS_GUI=OFF` to
-build amps without Qt, as the installers do until they deploy it.
+build amps without Qt.
 
 ```sh
 cmake -S . -B build -G Ninja && cmake --build build && ./build/amps
@@ -86,10 +86,13 @@ only real branches count. No coverage level is enforced yet.
 Each release on the [releases page](https://github.com/arude/amps/releases)
 has three installers:
 
-- **Ubuntu 24.04 or newer:** `sudo apt install ./amps_<version>_amd64.deb`
+- **Ubuntu 26.04 or newer:** `sudo apt install ./amps_<version>_amd64.deb`
 - **Fedora 44 or newer:** `sudo dnf install ./amps-<version>-1.fc44.x86_64.rpm`
 - **Windows 10 or newer:** run `amps-<version>-win64.msi`. It installs to
   `Program Files\amps` and puts amps on the `PATH`.
+
+The Linux packages use the distribution's Qt, which apt and dnf install with
+them; the Windows installer brings its own.
 
 They do not update themselves; install the next release over the last.
 
@@ -108,11 +111,12 @@ cpack -G WIX    # Needs the wix .NET tool, version 6, and its UI extension.
 ```
 
 The [package workflow](.github/workflows/package.yml) builds all three on the
-oldest supported releases, installs and runs each one, and uninstalls it
-again. It runs on pull requests that touch the build or packaging. To release,
-set the version in `CMakeLists.txt`, then push a tag `v` followed by it, such
-as `v0.1`. The workflow attaches the three installers to a draft release,
-which is published by hand once it has been checked.
+oldest supported releases, installs each one on a clean system, starts its
+window, and uninstalls it again. It runs on pull requests that touch the build,
+the packaging or the source. To release, set the version in `CMakeLists.txt`,
+then push a tag `v` followed by it, such as `v0.1`. The workflow attaches the
+three installers to a draft release, which is published by hand once it has
+been checked.
 
 ## Documentation
 

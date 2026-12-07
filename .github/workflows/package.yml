@@ -1,6 +1,6 @@
 name: package
 
-# Builds the three installers, installs each one on a clean runner to check it
+# Builds the three installers, installs each one on a clean system to check it
 # works, and for a version tag attaches all three to a draft GitHub release.
 # Nothing is published from here: the draft waits until someone has looked at
 # it and published it by hand.
@@ -13,6 +13,7 @@ on:
       - CMakeLists.txt
       - cmake/**
       - packaging/**
+      - src/**
       - .github/workflows/package.yml
   workflow_dispatch:
 
@@ -35,33 +36,41 @@ jobs:
       matrix:
         include:
           # A Linux package installs on the release it was built on and later
-          # ones, so each is built on the oldest release it is meant for.
-          # Ubuntu 24.04 covers 26.04 too. Its default GCC 13 lacks C++23
-          # library features libarude uses, such as std::forward_like, so it
-          # builds with the GCC 14 the release also ships. The libstdc++ that
-          # 24.04 installs is GCC 14's, so the package's dependency on it
-          # still holds there.
-          - name: deb / Ubuntu 24.04
-            os: ubuntu-24.04
-            cxx: g++-14
+          # ones, so each is built on the oldest release it is meant for. Both
+          # depend on the distribution's Qt, which has to be 6.8 or newer:
+          # Ubuntu 26.04 has 6.10, and Fedora 44 has 6.11. The images have no
+          # compiler; git is for CPM, which clones the dependencies, and lets
+          # checkout make a real repository. Qt's private headers are for the
+          # code qmlcachegen compiles the QML to, which uses them; Ubuntu ships
+          # them with the rest, Fedora apart.
+          - name: deb / Ubuntu 26.04
+            os: ubuntu-latest
+            container: ubuntu:26.04
             generator: DEB
             extension: deb
+            install: >-
+              apt-get update && apt-get install -y --no-install-recommends
+              g++ ninja-build git ca-certificates dpkg-dev file
+              qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools
           - name: rpm / Fedora 44
             os: ubuntu-latest
             container: fedora:44
             generator: RPM
             extension: rpm
+            install: >-
+              dnf install -y gcc-c++ ninja-build git rpm-build
+              qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel
           - name: msi / Windows
             os: windows-latest
             generator: WIX
             extension: msi
 
     steps:
-      # The Fedora image has no compiler. git is for CPM, which clones the
-      # dependencies, and lets checkout make a real repository.
-      - if: matrix.container
-        name: Install build tools
-        run: dnf install -y gcc-c++ ninja-build git rpm-build
+      - if: matrix.install
+        name: Install build tools and Qt
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: ${{ matrix.install }}
 
       - uses: actions/checkout@v4
 
@@ -84,13 +93,21 @@ jobs:
           Add-Content $env:GITHUB_PATH $tools
           & (Join-Path $tools wix) extension add --global WixToolset.UI.wixext/6.0.2
 
-      # The installers do not deploy Qt yet, so the window is left out; see
-      # AMPS_GUI.
+      # Windows has no Qt of its own, so the installer brings the one amps is
+      # built against, the newest release; windeployqt copies it in, as the
+      # install rules in CMakeLists.txt say.
+      - if: runner.os == 'Windows'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.12.*
+          cache: true
+
+      # The tests run in build.yml; only what ships is built here.
       - name: Configure
         run: |
-          args=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DAMPS_GUI=OFF)
-          if [ -n "${{ matrix.cxx }}" ]; then
-            args+=(-DCMAKE_CXX_COMPILER=${{ matrix.cxx }})
+          args=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF)
+          if [ -n "$QT_ROOT_DIR" ]; then
+            args+=("-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR")
           fi
           cmake "${args[@]}"
 
@@ -133,49 +150,6 @@ jobs:
             exit 1
           fi
 
-      - if: matrix.generator == 'DEB'
-        name: Install, run and remove
-        run: |
-          sudo apt-get install -y ./build/packages/*.deb
-          amps --version
-          sudo apt-get remove -y amps
-          if [ -e /usr/bin/amps ]; then echo "::error::amps is still installed"; exit 1; fi
-
-      - if: matrix.generator == 'RPM'
-        name: Install, run and remove
-        run: |
-          dnf install -y ./build/packages/*.rpm
-          amps --version
-          dnf remove -y amps
-          if [ -e /usr/bin/amps ]; then echo "::error::amps is still installed"; exit 1; fi
-
-      # Also checks what the MSI adds beyond copying amps.exe: the MSVC
-      # runtime beside it, and its directory on the system PATH, both of them
-      # gone again after uninstalling.
-      - if: matrix.generator == 'WIX'
-        name: Install, run and remove
-        shell: pwsh
-        run: |
-          $msi = (Get-Item build/packages/*.msi).FullName
-          $bin = Join-Path $env:ProgramFiles amps\bin
-          function Invoke-Msiexec($action, $log) {
-            $p = Start-Process msiexec -ArgumentList "$action `"$msi`" /qn /l*v $log" -Wait -PassThru
-            if ($p.ExitCode -ne 0) { Get-Content $log -Tail 50; throw "msiexec $action failed: $($p.ExitCode)" }
-          }
-          function Test-OnPath {
-            [Environment]::GetEnvironmentVariable('PATH', 'Machine') -split ';' -contains $bin
-          }
-
-          Invoke-Msiexec /i install.log
-          & (Join-Path $bin amps.exe) --version
-          if ($LASTEXITCODE -ne 0) { throw "amps --version failed: $LASTEXITCODE" }
-          if (-not (Test-Path (Join-Path $bin vcruntime140.dll))) { throw 'The MSVC runtime was not installed' }
-          if (-not (Test-OnPath)) { throw "$bin is not on the system PATH" }
-
-          Invoke-Msiexec /x uninstall.log
-          if (Test-Path $bin) { throw "$bin is still there after uninstalling" }
-          if (Test-OnPath) { throw "$bin is still on the system PATH after uninstalling" }
-
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.extension }}
@@ -191,10 +165,130 @@ jobs:
           path: build/packages/_CPack_Packages/**/*.log
           if-no-files-found: ignore
 
+  # Each installer is checked on a system that has never seen a build: a
+  # fresh container for the Linux packages, and a fresh runner for Windows,
+  # where install-qt-action would otherwise have put a Qt on the PATH. So a
+  # dependency the package fails to declare, or a part of Qt windeployqt
+  # leaves out, makes amps fail to start here rather than on a user's
+  # machine.
+  verify:
+    name: ${{ matrix.name }}, installed
+    needs: package
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+
+    defaults:
+      run:
+        shell: bash
+
+    # The window's messages are marked by severity, as for the amps.gui test
+    # in CMakeLists.txt, so a warning from Qt fails the run. Qt on Windows
+    # writes them to the debugger rather than to stderr when it sees no
+    # console, as on a runner, unless told otherwise.
+    env:
+      QT_MESSAGE_PATTERN: '%{if-warning}amps.gui: warning: %{endif}%{if-critical}amps.gui: critical: %{endif}%{if-fatal}amps.gui: fatal: %{endif}%{message}'
+      QT_FORCE_STDERR_LOGGING: 1
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: deb / Ubuntu 26.04
+            os: ubuntu-latest
+            container: ubuntu:26.04
+            extension: deb
+          - name: rpm / Fedora 44
+            os: ubuntu-latest
+            container: fedora:44
+            extension: rpm
+          - name: msi / Windows
+            os: windows-latest
+            extension: msi
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.extension }}
+          path: packages
+
+      - if: matrix.extension == 'deb'
+        name: Install
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: apt-get update && apt-get install -y ./packages/*.deb
+
+      - if: matrix.extension == 'rpm'
+        name: Install
+        run: dnf install -y ./packages/*.rpm
+
+      # Also checks what the MSI adds beyond copying amps.exe: the MSVC
+      # runtime beside it, and its directory on the system PATH.
+      - if: matrix.extension == 'msi'
+        name: Install
+        shell: pwsh
+        run: |
+          $msi = (Get-Item packages/*.msi).FullName
+          $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v install.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 50; throw "msiexec /i failed: $($p.ExitCode)" }
+          $bin = Join-Path $env:ProgramFiles amps\bin
+          if (-not (Test-Path (Join-Path $bin vcruntime140.dll))) { throw 'The MSVC runtime was not installed' }
+          $path = [Environment]::GetEnvironmentVariable('PATH', 'Machine') -split ';'
+          if ($path -notcontains $bin) { throw "$bin is not on the system PATH" }
+          # The system PATH reaches new sessions, not the steps that follow.
+          Add-Content $env:GITHUB_PATH $bin
+
+      # Starts the window and has it quit after three seconds, long enough
+      # for the UI to load. Linux draws offscreen, as there is no display;
+      # Windows on its own platform plugin, which is the one windeployqt
+      # deploys.
+      - name: Run
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            export QT_QPA_PLATFORM=offscreen
+          fi
+          amps --version
+          amps --quit-after 3000 2>&1 | tee gui.log
+          if grep -E 'amps\.gui: (warning|critical|fatal): ' gui.log; then
+            echo "::error::amps reported a problem starting its window"
+            exit 1
+          fi
+
+      - if: matrix.extension == 'deb'
+        name: Remove
+        run: |
+          apt-get remove -y amps
+          if [ -e /usr/bin/amps ]; then echo "::error::amps is still installed"; exit 1; fi
+
+      - if: matrix.extension == 'rpm'
+        name: Remove
+        run: |
+          dnf remove -y amps
+          if [ -e /usr/bin/amps ]; then echo "::error::amps is still installed"; exit 1; fi
+
+      # Qt comes out with amps, since the MSI installed it file by file.
+      - if: matrix.extension == 'msi'
+        name: Remove
+        shell: pwsh
+        run: |
+          $msi = (Get-Item packages/*.msi).FullName
+          $p = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn /l*v uninstall.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content uninstall.log -Tail 50; throw "msiexec /x failed: $($p.ExitCode)" }
+          $bin = Join-Path $env:ProgramFiles amps\bin
+          if (Test-Path (Join-Path $env:ProgramFiles amps)) { throw 'amps is still there after uninstalling' }
+          $path = [Environment]::GetEnvironmentVariable('PATH', 'Machine') -split ';'
+          if ($path -contains $bin) { throw "$bin is still on the system PATH after uninstalling" }
+
+      - if: failure() && matrix.extension == 'msi'
+        uses: actions/upload-artifact@v4
+        with:
+          name: msi-install-logs
+          path: '*.log'
+          if-no-files-found: ignore
+
   release:
     name: draft release
     if: startsWith(github.ref, 'refs/tags/')
-    needs: package
+    needs: verify
     runs-on: ubuntu-latest
 
     # The only job that writes, and only to create the draft.

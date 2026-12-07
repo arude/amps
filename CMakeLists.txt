@@ -227,6 +227,14 @@ if(AMPS_GUI)
     SOURCES ${amps_model_sources}
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/Amps)
 
+  # The QML is compiled to bytecode only, not to C++ as well. The C++ calls
+  # into Qt's private interface, which binds amps to the exact Qt release it
+  # was built against: the Linux packages, which use the distribution's Qt,
+  # would stop working at its next update. The bytecode carries a version Qt
+  # checks when loading it, and Qt compiles the QML from source if it does not
+  # match.
+  set_target_properties(amps PROPERTIES QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
+
   # amps_qmllint, which qt_add_qml_module defines, lints the module's own
   # types and none of the addons, which are not part of the module. This lints
   # them against the module as the build tree holds it, as amps will load
@@ -354,10 +362,31 @@ endif()
 
 include(GNUInstallDirs)
 
-# Only amps itself is installed. The dependencies are linked in statically and
-# their own install rules are off; .github/workflows/package.yml fails if a
-# package picks up any headers or libraries.
+# Only amps itself is installed, and on Windows the Qt it runs on. The
+# dependencies are linked in statically and their own install rules are off;
+# .github/workflows/package.yml fails if a Linux package picks up any headers
+# or libraries.
 install(TARGETS amps RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+# Windows has no Qt to depend on, so amps brings its own: windeployqt copies
+# the Qt libraries, plugins and QML modules amps uses into the install
+# directory, with a qt.conf telling Qt where they are. The Linux packages
+# depend on the distribution's Qt instead; cmake/packaging.cmake lists the
+# parts of it amps needs.
+#
+# Without the compiler runtime, which InstallRequiredSystemLibraries below
+# installs as DLLs, where windeployqt would add Microsoft's redistributable
+# installer. Without the software OpenGL renderer: Qt Quick draws through
+# Direct3D on Windows, and the renderer would add 20 MB for machines with no
+# working graphics driver.
+if(AMPS_GUI AND WIN32)
+  qt_generate_deploy_qml_app_script(
+    TARGET amps
+    OUTPUT_SCRIPT amps_deploy_script
+    NO_COMPILER_RUNTIME
+    DEPLOY_TOOL_OPTIONS --no-opengl-sw)
+  install(SCRIPT ${amps_deploy_script})
+endif()
 
 # On Windows the documents go at the top of the install directory, beside bin,
 # where someone browsing Program Files would look. Elsewhere they go where the
