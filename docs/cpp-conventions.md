@@ -204,6 +204,10 @@ inline auto counter::value() const -> std::size_t
   between components.
 - Name signals `on_*`, after what happened: `on_state_changed`,
   `on_instance_created`. Keep the rest short and descriptive.
+- Qt signals are the exception, and take no `on_`: `state_changed`. QML makes
+  the handler's name from the signal's, by putting `on` in front and
+  capitalising its first letter, so `state_changed` is handled by
+  `onState_changed`, where `on_state_changed` would need `onOn_state_changed`.
 - Every connection is released when the object holding it is torn down, before
   anything its callback captured goes away. Keep connections in a member that
   disconnects on destruction rather than disconnecting by hand, so no callback

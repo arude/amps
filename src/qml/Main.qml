@@ -25,8 +25,8 @@ ApplicationWindow {
     color: Theme.window
     font.pixelSize: Theme.fontBody
 
-    // Colours for the stock controls that are not restyled, such as ComboBox
-    // and ToolTip, and for the dialogs, which inherit them.
+    // Colours for the stock controls that are not restyled, such as ToolTip
+    // and the text fields, and for the dialogs, which inherit them.
     palette {
         window: Theme.popup
         windowText: Theme.text
@@ -109,11 +109,16 @@ ApplicationWindow {
         // A window of its own rather than one kept above the main window, so
         // it can go full screen on another display.
         transientParent: null
-        x: window.x + window.width + 2 * Theme.gap
-        y: window.y
         visible: true
         playlistModel: window.playlistModel
         player: window.player
+
+        // Beside the main window to start with. Set once rather than bound,
+        // so it stays where the user puts it when the main window moves.
+        Component.onCompleted: {
+            x = window.x + window.width + 2 * Theme.gap;
+            y = window.y;
+        }
     }
 
     OptionsDialog {

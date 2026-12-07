@@ -33,7 +33,7 @@ ColumnLayout {
             onToggled: root.modelData.value = checked
         }
 
-        ComboBox {
+        DarkComboBox {
             visible: root.modelData.kind === "choice"
             model: root.modelData.choiceLabels
             currentIndex: root.modelData.choices.indexOf(root.modelData.value)

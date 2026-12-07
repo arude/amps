@@ -25,6 +25,17 @@ QtObject {
     property string searchItems: "amps.classic_items"
     property string playlistItems: "amps.classic_items"
 
+    // The contribution points the window cannot do without: a list has
+    // nothing to draw its rows with once no enabled addon fills its point.
+    readonly property var requiredPoints: ["search_item", "playlist_item"]
+
+    // What each contribution point builds, for the options dialog.
+    readonly property var pointNames: ({
+            search_header: qsTr("search list headings"),
+            search_item: qsTr("search results"),
+            playlist_item: qsTr("playlist entries")
+        })
+
     readonly property list<Addon> all: [
         Addon {
             addonId: "amps.classic_items"
@@ -134,5 +145,28 @@ QtObject {
     // The enabled addons that fill a contribution point.
     function providers(point: string): list<Addon> {
         return root.all.filter(addon => addon.enabled && addon.contribution(point) !== "");
+    }
+
+    // The required points an addon is the only enabled one to fill. While
+    // there are any, it has to stay enabled.
+    function neededFor(addon: Addon): var {
+        return root.requiredPoints.filter(point => addon.enabled && addon.contribution(point) !== "" && root.providers(point).length === 1);
+    }
+
+    // Whether an addon may be disabled: not while a required point depends
+    // on it alone.
+    function canDisable(addon: Addon): bool {
+        return root.neededFor(addon).length === 0;
+    }
+
+    // Why an addon has to stay enabled, or an empty string when it need not.
+    function neededText(addon: Addon): string {
+        const points = root.neededFor(addon);
+        return points.length === 0 ? "" : qsTr("Stays enabled: no other enabled add-on builds the %1.").arg(points.map(point => root.pointName(point)).join(", "));
+    }
+
+    // What a contribution point builds, or its own name for one not listed.
+    function pointName(point: string): string {
+        return root.pointNames[point] ?? point;
     }
 }

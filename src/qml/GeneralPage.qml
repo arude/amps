@@ -29,7 +29,7 @@ ColumnLayout {
             color: Theme.text
             Layout.fillWidth: true
         }
-        ComboBox {
+        DarkComboBox {
             model: [qsTr("System default"), "English", "Deutsch"]
             Layout.preferredWidth: 200
         }

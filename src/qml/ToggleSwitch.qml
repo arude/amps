@@ -21,6 +21,7 @@ Switch {
         implicitHeight: 22
         radius: height / 2
         color: control.checked ? Theme.accent : Theme.track
+        opacity: control.enabled ? 1 : 0.4
 
         Rectangle {
             x: control.checked ? parent.width - width - 3 : 3

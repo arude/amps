@@ -145,12 +145,24 @@ ColumnLayout {
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
                     }
+                    Label {
+                        readonly property string reason: Addons.neededText(card.modelData)
+
+                        visible: reason.length > 0
+                        text: reason
+                        color: Theme.muted
+                        font.pixelSize: Theme.fontSmall
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
                 }
 
                 ToggleSwitch {
                     id: enabledSwitch
 
                     checked: card.modelData.enabled
+                    // The last addon to build a list's rows cannot be turned off.
+                    enabled: !card.modelData.enabled || Addons.canDisable(card.modelData)
                     onToggled: card.modelData.enabled = enabledSwitch.checked
                     Layout.alignment: Qt.AlignTop
                 }
@@ -158,8 +170,10 @@ ColumnLayout {
         }
     }
 
-    // A choice among the enabled addons that fill a contribution point.
-    component ProviderBox: ComboBox {
+    // A choice among the enabled addons that fill a contribution point. It
+    // shows the addon in use, which is another than the chosen one while the
+    // chosen one is disabled.
+    component ProviderBox: DarkComboBox {
         id: box
 
         property string point
@@ -171,7 +185,7 @@ ColumnLayout {
 
         model: addons.map(addon => addon.name)
         // Not indexOfValue(), which runs before the model is filled.
-        currentIndex: addons.findIndex(addon => addon.addonId === chosen)
+        currentIndex: addons.indexOf(Addons.provider(point, chosen))
         Layout.preferredWidth: 220
         onActivated: index => box.chose(box.addons[index].addonId)
     }

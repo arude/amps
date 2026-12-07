@@ -16,11 +16,6 @@ ColumnLayout {
     id: root
 
     property Addon addon
-    readonly property var pointNames: ({
-            search_header: qsTr("search list headings"),
-            search_item: qsTr("search results"),
-            playlist_item: qsTr("playlist entries")
-        })
 
     spacing: 16
 
@@ -38,7 +33,7 @@ ColumnLayout {
     Label {
         readonly property var points: Object.keys(root.addon?.contributes ?? {})
 
-        text: points.length === 0 ? qsTr("Builds no part of the window.") : qsTr("Builds the %1.").arg(points.map(point => root.pointNames[point] ?? point).join(", "))
+        text: points.length === 0 ? qsTr("Builds no part of the window.") : qsTr("Builds the %1.").arg(points.map(point => Addons.pointName(point)).join(", "))
         color: Theme.subdued
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
@@ -49,8 +44,21 @@ ColumnLayout {
 
         text: qsTr("Enabled")
         checked: root.addon?.enabled ?? false
+        // The last addon to build a list's rows cannot be turned off.
+        enabled: root.addon ? !root.addon.enabled || Addons.canDisable(root.addon) : false
         onToggled: root.addon.enabled = enabledSwitch.checked
         Layout.fillWidth: true
+    }
+    Label {
+        readonly property string reason: root.addon ? Addons.neededText(root.addon) : ""
+
+        visible: reason.length > 0
+        text: reason
+        color: Theme.subdued
+        font.pixelSize: Theme.fontSmall
+        wrapMode: Text.WordWrap
+        Layout.fillWidth: true
+        Layout.topMargin: -8
     }
 
     Rectangle {

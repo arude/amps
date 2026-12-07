@@ -140,6 +140,7 @@ if(AMPS_GUI)
       src/qml/Addons.qml
       src/qml/AddonsPage.qml
       src/qml/ArtTile.qml
+      src/qml/DarkComboBox.qml
       src/qml/DarkMenu.qml
       src/qml/DarkMenuItem.qml
       src/qml/Format.qml

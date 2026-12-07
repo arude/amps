@@ -52,10 +52,17 @@ Rectangle {
                 iconName: "menu"
                 iconSize: 22
                 tip: qsTr("Menu")
-                onClicked: mainMenu.popup(menuButton, 0, menuButton.height + 4)
+                // Not over the menu it has just opened.
+                ToolTip.visible: menuButton.hovered && !mainMenu.visible
+                onClicked: mainMenu.visible ? mainMenu.close() : mainMenu.popup(menuButton, 0, menuButton.height + 4)
 
                 DarkMenu {
                     id: mainMenu
+
+                    // A press on the button is left to the button, which
+                    // closes the menu itself; otherwise the press would close
+                    // it and the click open it again.
+                    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
 
                     DarkMenuItem {
                         text: qsTr("Status")
@@ -116,6 +123,9 @@ Rectangle {
                     id: searchOptions
 
                     y: optionsButton.height + 4
+                    // A press on the button is left to the button, as for
+                    // the main menu.
+                    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
                     searchModel: root.searchModel
                 }
             }
@@ -206,6 +216,16 @@ Rectangle {
             footer: Item {
                 width: ListView.view.width
                 height: Theme.padding
+            }
+
+            // The view keeps its current row number across a reset, which
+            // would select whatever the new search put on that row.
+            Connections {
+                target: root.searchModel
+
+                function onModelReset() {
+                    results.currentIndex = -1;
+                }
             }
 
             Label {
