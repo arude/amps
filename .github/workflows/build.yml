@@ -77,8 +77,16 @@ jobs:
       # The module's own types, then the bundled addons, which amps_qmllint
       # leaves out; CMakeLists.txt says why. Each Qt's qmllint finds
       # something different, so every job lints, not only one.
+      #
+      # .qmllint.ini has qmllint fail on a warning, but Qt 6.8.0's qmllint
+      # reads that limit only from its command line, which amps_qmllint gives
+      # no way to set. So the step fails on a warning in the output instead,
+      # whichever Qt printed it.
       - name: Lint QML
-        run: cmake --build build --target amps_qmllint amps_qmllint_addons
+        shell: bash
+        run: |
+          cmake --build build --target amps_qmllint amps_qmllint_addons 2>&1 | tee build/qmllint.log
+          ! grep -E '^(Warning|Error):' build/qmllint.log
 
       # The smoke tests registered in CMakeLists.txt, amps.gui among them.
       - name: Test

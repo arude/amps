@@ -226,7 +226,7 @@ if(AMPS_GUI)
   set(amps_qml_addons ${amps_qml_resources})
   list(FILTER amps_qml_addons INCLUDE REGEX "\\.qml$")
   add_custom_target(amps_qmllint_addons
-    COMMAND $<TARGET_FILE:Qt6::qmllint> -I ${CMAKE_CURRENT_BINARY_DIR}/qml ${amps_qml_addons}
+    COMMAND $<TARGET_FILE:Qt6::qmllint> --max-warnings 0 -I ${CMAKE_CURRENT_BINARY_DIR}/qml ${amps_qml_addons}
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     COMMENT "Linting the bundled addons' QML"
     VERBATIM)
