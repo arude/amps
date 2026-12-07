@@ -22,15 +22,15 @@ QtObject {
     // The addon chosen to build search rows and the search header, and the
     // one chosen for playlist rows. Another enabled addon steps in when the
     // chosen one is disabled.
-    property string searchItems: "amps.classic_items"
-    property string playlistItems: "amps.classic_items"
+    property string search_items: "amps.classic_items"
+    property string playlist_items: "amps.classic_items"
 
     // The contribution points the window cannot do without: a list has
     // nothing to draw its rows with once no enabled addon fills its point.
-    readonly property var requiredPoints: ["search_item", "playlist_item"]
+    readonly property var required_points: ["search_item", "playlist_item"]
 
     // What each contribution point builds, for the options dialog.
-    readonly property var pointNames: ({
+    readonly property var point_names: ({
             search_header: qsTr("search list headings"),
             search_item: qsTr("search results"),
             playlist_item: qsTr("playlist entries")
@@ -38,7 +38,7 @@ QtObject {
 
     readonly property list<Addon> all: [
         Addon {
-            addonId: "amps.classic_items"
+            addon_id: "amps.classic_items"
             name: qsTr("Classic rows")
             version: "0.1.0"
             author: "amps"
@@ -67,12 +67,12 @@ QtObject {
                     kind: "choice"
                     value: "short"
                     choices: ["short", "iso", "relative"]
-                    choiceLabels: [qsTr("Sep 23, 2026"), qsTr("2026-09-23"), qsTr("3 days ago")]
+                    choice_labels: [qsTr("Sep 23, 2026"), qsTr("2026-09-23"), qsTr("3 days ago")]
                 }
             ]
         },
         Addon {
-            addonId: "amps.compact_items"
+            addon_id: "amps.compact_items"
             name: qsTr("Compact rows")
             version: "0.1.0"
             author: "amps"
@@ -96,7 +96,7 @@ QtObject {
             ]
         },
         Addon {
-            addonId: "example.scrobbler"
+            addon_id: "example.scrobbler"
             name: qsTr("Scrobbler")
             version: "0.3.2"
             author: qsTr("Example author")
@@ -130,12 +130,12 @@ QtObject {
     // The addon to fill a contribution point: the preferred one if it is
     // enabled and fills it, otherwise the first enabled addon that does, or
     // null when none does.
-    function provider(point: string, preferredId: string): Addon {
+    function provider(point: string, preferred_id: string): Addon {
         let fallback = null;
         for (const addon of root.all) {
             if (!addon.enabled || addon.contribution(point) === "")
                 continue;
-            if (addon.addonId === preferredId)
+            if (addon.addon_id === preferred_id)
                 return addon;
             fallback = fallback ?? addon;
         }
@@ -149,24 +149,24 @@ QtObject {
 
     // The required points an addon is the only enabled one to fill. While
     // there are any, it has to stay enabled.
-    function neededFor(addon: Addon): var {
-        return root.requiredPoints.filter(point => addon.enabled && addon.contribution(point) !== "" && root.providers(point).length === 1);
+    function needed_for(addon: Addon): var {
+        return root.required_points.filter(point => addon.enabled && addon.contribution(point) !== "" && root.providers(point).length === 1);
     }
 
     // Whether an addon may be disabled: not while a required point depends
     // on it alone.
-    function canDisable(addon: Addon): bool {
-        return root.neededFor(addon).length === 0;
+    function can_disable(addon: Addon): bool {
+        return root.needed_for(addon).length === 0;
     }
 
     // Why an addon has to stay enabled, or an empty string when it need not.
-    function neededText(addon: Addon): string {
-        const points = root.neededFor(addon);
-        return points.length === 0 ? "" : qsTr("Stays enabled: no other enabled add-on builds the %1.").arg(points.map(point => root.pointName(point)).join(", "));
+    function needed_text(addon: Addon): string {
+        const points = root.needed_for(addon);
+        return points.length === 0 ? "" : qsTr("Stays enabled: no other enabled add-on builds the %1.").arg(points.map(point => root.point_name(point)).join(", "));
     }
 
     // What a contribution point builds, or its own name for one not listed.
-    function pointName(point: string): string {
-        return root.pointNames[point] ?? point;
+    function point_name(point: string): string {
+        return root.point_names[point] ?? point;
     }
 }

@@ -19,13 +19,13 @@ Rectangle {
     implicitHeight: size
     radius: Math.max(2, size / 14)
     gradient: Gradient {
-        GradientStop { position: 0; color: Theme.artLight(root.hue) }
-        GradientStop { position: 1; color: Theme.artDark(root.hue) }
+        GradientStop { position: 0; color: Theme.art_light(root.hue) }
+        GradientStop { position: 1; color: Theme.art_dark(root.hue) }
     }
 
     Icon {
         anchors.centerIn: parent
-        iconName: root.kind
+        icon_name: root.kind
         size: Math.round(root.size * 0.42)
         opacity: 0.7
     }

@@ -30,7 +30,7 @@ AbstractButton {
     contentItem: Item {
         Icon {
             anchors.centerIn: parent
-            iconName: control.playing ? "pause" : "play"
+            icon_name: control.playing ? "pause" : "play"
             size: 18
             color: "black"
         }

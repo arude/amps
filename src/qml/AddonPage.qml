@@ -22,7 +22,7 @@ ColumnLayout {
     Label {
         text: root.addon ? qsTr("Version %1 by %2").arg(root.addon.version).arg(root.addon.author) + (root.addon.bundled ? qsTr(", bundled with amps") : "") : ""
         color: Theme.subdued
-        font.pixelSize: Theme.fontSmall
+        font.pixelSize: Theme.font_small
     }
     Label {
         text: root.addon?.description ?? ""
@@ -33,29 +33,29 @@ ColumnLayout {
     Label {
         readonly property var points: Object.keys(root.addon?.contributes ?? {})
 
-        text: points.length === 0 ? qsTr("Builds no part of the window.") : qsTr("Builds the %1.").arg(points.map(point => Addons.pointName(point)).join(", "))
+        text: points.length === 0 ? qsTr("Builds no part of the window.") : qsTr("Builds the %1.").arg(points.map(point => Addons.point_name(point)).join(", "))
         color: Theme.subdued
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
     }
 
     ToggleSwitch {
-        id: enabledSwitch
+        id: enabled_switch
 
         text: qsTr("Enabled")
         checked: root.addon?.enabled ?? false
         // The last addon to build a list's rows cannot be turned off.
-        enabled: root.addon ? !root.addon.enabled || Addons.canDisable(root.addon) : false
-        onToggled: root.addon.enabled = enabledSwitch.checked
+        enabled: root.addon ? !root.addon.enabled || Addons.can_disable(root.addon) : false
+        onToggled: root.addon.enabled = enabled_switch.checked
         Layout.fillWidth: true
     }
     Label {
-        readonly property string reason: root.addon ? Addons.neededText(root.addon) : ""
+        readonly property string reason: root.addon ? Addons.needed_text(root.addon) : ""
 
         visible: reason.length > 0
         text: reason
         color: Theme.subdued
-        font.pixelSize: Theme.fontSmall
+        font.pixelSize: Theme.font_small
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
         Layout.topMargin: -8
@@ -70,7 +70,7 @@ ColumnLayout {
     Label {
         text: qsTr("Settings")
         color: Theme.text
-        font.pixelSize: Theme.fontTitle
+        font.pixelSize: Theme.font_title
         font.bold: true
     }
     Label {

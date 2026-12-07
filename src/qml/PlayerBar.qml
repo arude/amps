@@ -13,13 +13,13 @@ import QtQuick.Layouts
 Rectangle {
     id: root
 
-    required property PlaylistModel playlistModel
+    required property PlaylistModel playlist_model
     required property Player player
-    property bool videoWindowShown
+    property bool video_window_shown
 
-    signal videoWindowToggled
+    signal video_window_toggled
 
-    readonly property var current: playlistModel.current
+    readonly property var current: playlist_model.current
 
     color: Theme.window
     implicitHeight: 88
@@ -51,7 +51,7 @@ Rectangle {
             Label {
                 text: root.current.artist ?? ""
                 color: Theme.subdued
-                font.pixelSize: Theme.fontSmall
+                font.pixelSize: Theme.font_small
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
@@ -69,13 +69,13 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
 
             IconButton {
-                iconName: "shuffle"
+                icon_name: "shuffle"
                 tip: qsTr("Shuffle")
                 active: root.player.shuffle
                 onClicked: root.player.shuffle = !root.player.shuffle
             }
             IconButton {
-                iconName: "previous"
+                icon_name: "previous"
                 tip: qsTr("Previous")
                 onClicked: root.player.previous()
             }
@@ -87,12 +87,12 @@ Rectangle {
                 onClicked: root.player.toggle_playing()
             }
             IconButton {
-                iconName: "next"
+                icon_name: "next"
                 tip: qsTr("Next")
                 onClicked: root.player.next()
             }
             IconButton {
-                iconName: "repeat"
+                icon_name: "repeat"
                 tip: qsTr("Repeat")
                 active: root.player.repeat
                 onClicked: root.player.repeat = !root.player.repeat
@@ -106,7 +106,7 @@ Rectangle {
             Label {
                 text: Format.duration(progress.pressed ? progress.value : root.player.position)
                 color: Theme.subdued
-                font.pixelSize: Theme.fontSmall
+                font.pixelSize: Theme.font_small
                 horizontalAlignment: Text.AlignRight
                 Layout.preferredWidth: 40
             }
@@ -129,7 +129,7 @@ Rectangle {
             Label {
                 text: Format.duration(root.player.duration)
                 color: Theme.subdued
-                font.pixelSize: Theme.fontSmall
+                font.pixelSize: Theme.font_small
                 Layout.preferredWidth: 40
             }
         }
@@ -143,13 +143,13 @@ Rectangle {
         spacing: 4
 
         IconButton {
-            iconName: "screen"
-            tip: root.videoWindowShown ? qsTr("Hide the video window") : qsTr("Show the video window")
-            active: root.videoWindowShown
-            onClicked: root.videoWindowToggled()
+            icon_name: "screen"
+            tip: root.video_window_shown ? qsTr("Hide the video window") : qsTr("Show the video window")
+            active: root.video_window_shown
+            onClicked: root.video_window_toggled()
         }
         IconButton {
-            iconName: root.player.muted || root.player.volume === 0 ? "volume-mute" : "volume"
+            icon_name: root.player.muted || root.player.volume === 0 ? "volume-mute" : "volume"
             tip: root.player.muted ? qsTr("Unmute") : qsTr("Mute")
             onClicked: root.player.muted = !root.player.muted
         }

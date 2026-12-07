@@ -23,7 +23,7 @@ Rectangle {
         spacing: 12
 
         Icon {
-            iconName: "video"
+            icon_name: "video"
             size: 64
             color: "#333333"
             Layout.alignment: Qt.AlignHCenter
@@ -31,7 +31,7 @@ Rectangle {
         Label {
             text: qsTr("libmpv video output")
             color: "#555555"
-            font.pixelSize: Theme.fontTitle
+            font.pixelSize: Theme.font_title
             Layout.alignment: Qt.AlignHCenter
         }
     }

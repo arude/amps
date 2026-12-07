@@ -30,7 +30,7 @@ Dialog {
     header: Label {
         text: root.title
         color: Theme.text
-        font.pixelSize: Theme.fontHeading
+        font.pixelSize: Theme.font_heading
         font.bold: true
         padding: 24
         bottomPadding: 8

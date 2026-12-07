@@ -15,7 +15,7 @@ import QtQml
 QtObject {
     id: root
 
-    property string addonId
+    property string addon_id
     property string name
     property string version
     property string author

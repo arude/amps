@@ -15,14 +15,14 @@ import QtQuick.Layouts
 ColumnLayout {
     id: root
 
-    signal addonOpened(Addon addon)
+    signal addon_opened(Addon addon)
 
     spacing: 16
 
     Label {
         text: qsTr("Item layout")
         color: Theme.text
-        font.pixelSize: Theme.fontTitle
+        font.pixelSize: Theme.font_title
         font.bold: true
     }
 
@@ -39,8 +39,8 @@ ColumnLayout {
         }
         ProviderBox {
             point: "search_item"
-            chosen: Addons.searchItems
-            onChose: addonId => Addons.searchItems = addonId
+            chosen: Addons.search_items
+            onChose: addon_id => Addons.search_items = addon_id
         }
         Label {
             text: qsTr("Playlist")
@@ -49,15 +49,15 @@ ColumnLayout {
         }
         ProviderBox {
             point: "playlist_item"
-            chosen: Addons.playlistItems
-            onChose: addonId => Addons.playlistItems = addonId
+            chosen: Addons.playlist_items
+            onChose: addon_id => Addons.playlist_items = addon_id
         }
     }
 
     Label {
         text: qsTr("Installed")
         color: Theme.text
-        font.pixelSize: Theme.fontTitle
+        font.pixelSize: Theme.font_title
         font.bold: true
         Layout.topMargin: 8
     }
@@ -71,21 +71,21 @@ ColumnLayout {
             required property Addon modelData
 
             radius: Theme.radius
-            color: cardMouse.containsMouse ? Theme.selected : Theme.hover
-            implicitHeight: cardRow.implicitHeight + 24
+            color: card_mouse.containsMouse ? Theme.selected : Theme.hover
+            implicitHeight: card_row.implicitHeight + 24
             Layout.fillWidth: true
 
             MouseArea {
-                id: cardMouse
+                id: card_mouse
 
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.addonOpened(card.modelData)
+                onClicked: root.addon_opened(card.modelData)
             }
 
             RowLayout {
-                id: cardRow
+                id: card_row
 
                 anchors.fill: parent
                 anchors.margins: 12
@@ -100,7 +100,7 @@ ColumnLayout {
 
                     Icon {
                         anchors.centerIn: parent
-                        iconName: "puzzle"
+                        icon_name: "puzzle"
                         color: card.modelData.enabled ? Theme.accent : Theme.muted
                     }
                 }
@@ -120,7 +120,7 @@ ColumnLayout {
                         Label {
                             text: card.modelData.version
                             color: Theme.subdued
-                            font.pixelSize: Theme.fontSmall
+                            font.pixelSize: Theme.font_small
                         }
                         Label {
                             visible: card.modelData.bundled
@@ -146,24 +146,24 @@ ColumnLayout {
                         Layout.fillWidth: true
                     }
                     Label {
-                        readonly property string reason: Addons.neededText(card.modelData)
+                        readonly property string reason: Addons.needed_text(card.modelData)
 
                         visible: reason.length > 0
                         text: reason
                         color: Theme.muted
-                        font.pixelSize: Theme.fontSmall
+                        font.pixelSize: Theme.font_small
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
                     }
                 }
 
                 ToggleSwitch {
-                    id: enabledSwitch
+                    id: enabled_switch
 
                     checked: card.modelData.enabled
                     // The last addon to build a list's rows cannot be turned off.
-                    enabled: !card.modelData.enabled || Addons.canDisable(card.modelData)
-                    onToggled: card.modelData.enabled = enabledSwitch.checked
+                    enabled: !card.modelData.enabled || Addons.can_disable(card.modelData)
+                    onToggled: card.modelData.enabled = enabled_switch.checked
                     Layout.alignment: Qt.AlignTop
                 }
             }
@@ -179,7 +179,7 @@ ColumnLayout {
         property string point
         property string chosen
 
-        signal chose(string addonId)
+        signal chose(string addon_id)
 
         readonly property list<Addon> addons: Addons.providers(point)
 
@@ -187,6 +187,6 @@ ColumnLayout {
         // Not indexOfValue(), which runs before the model is filled.
         currentIndex: addons.indexOf(Addons.provider(point, chosen))
         Layout.preferredWidth: 220
-        onActivated: index => box.chose(box.addons[index].addonId)
+        onActivated: index => box.chose(box.addons[index].addon_id)
     }
 }

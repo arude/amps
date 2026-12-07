@@ -15,7 +15,7 @@ import QtQuick.Layouts
 Popup {
     id: root
 
-    required property SearchModel searchModel
+    required property SearchModel search_model
 
     padding: 4
     implicitWidth: 220
@@ -34,13 +34,13 @@ Popup {
         }
         SortOption {
             text: qsTr("Name")
-            checked: root.searchModel.order === "name"
-            onClicked: root.searchModel.order = "name"
+            checked: root.search_model.order === "name"
+            onClicked: root.search_model.order = "name"
         }
         SortOption {
             text: qsTr("Date added")
-            checked: root.searchModel.order === "date_added"
-            onClicked: root.searchModel.order = "date_added"
+            checked: root.search_model.order === "date_added"
+            onClicked: root.search_model.order = "date_added"
         }
 
         Rectangle {
@@ -56,27 +56,27 @@ Popup {
         }
         KindOption {
             text: qsTr("Audio")
-            iconName: "audio"
-            checked: root.searchModel.show_audio
-            onToggled: root.searchModel.show_audio = checked
+            icon_name: "audio"
+            checked: root.search_model.show_audio
+            onToggled: root.search_model.show_audio = checked
         }
         KindOption {
             text: qsTr("Video")
-            iconName: "video"
-            checked: root.searchModel.show_video
-            onToggled: root.searchModel.show_video = checked
+            icon_name: "video"
+            checked: root.search_model.show_video
+            onToggled: root.search_model.show_video = checked
         }
         KindOption {
             text: qsTr("Playlists")
-            iconName: "playlist"
-            checked: root.searchModel.show_playlists
-            onToggled: root.searchModel.show_playlists = checked
+            icon_name: "playlist"
+            checked: root.search_model.show_playlists
+            onToggled: root.search_model.show_playlists = checked
         }
     }
 
     component SectionLabel: Label {
         color: Theme.subdued
-        font.pixelSize: Theme.fontSmall
+        font.pixelSize: Theme.font_small
         font.bold: true
         leftPadding: 12
         topPadding: 10
@@ -103,7 +103,7 @@ Popup {
             }
             Icon {
                 visible: option.checked
-                iconName: "check"
+                icon_name: "check"
                 size: 16
                 color: Theme.accent
                 Layout.rightMargin: 12
@@ -115,7 +115,7 @@ Popup {
     component KindOption: CheckBox {
         id: check
 
-        property string iconName
+        property string icon_name
 
         implicitHeight: 40
         leftPadding: 12
@@ -138,7 +138,7 @@ Popup {
             Icon {
                 anchors.centerIn: parent
                 visible: check.checked
-                iconName: "check"
+                icon_name: "check"
                 size: 14
                 color: "black"
             }
@@ -147,7 +147,7 @@ Popup {
             spacing: 10
 
             Icon {
-                iconName: check.iconName
+                icon_name: check.icon_name
                 size: 16
                 color: Theme.subdued
             }

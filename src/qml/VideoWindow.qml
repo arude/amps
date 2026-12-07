@@ -15,11 +15,11 @@ import QtQuick.Layouts
 Window {
     id: root
 
-    required property PlaylistModel playlistModel
+    required property PlaylistModel playlist_model
     required property Player player
 
-    readonly property var current: playlistModel.current
-    readonly property bool hasVideo: current.kind === "video"
+    readonly property var current: playlist_model.current
+    readonly property bool has_video: current.kind === "video"
     // Sizes follow the window, so it reads from across the room on a TV.
     readonly property real zoom: Math.max(0.6, Math.min(height / 540, 2.5))
 
@@ -32,7 +32,7 @@ Window {
 
     VideoSurface {
         anchors.fill: parent
-        visible: root.hasVideo
+        visible: root.has_video
         title: root.current.title ?? ""
         artist: root.current.artist ?? ""
     }
@@ -40,9 +40,9 @@ Window {
     // Now playing, for audio.
     Rectangle {
         anchors.fill: parent
-        visible: !root.hasVideo
+        visible: !root.has_video
         gradient: Gradient {
-            GradientStop { position: 0; color: Theme.artDark(root.current.art_hue ?? 0) }
+            GradientStop { position: 0; color: Theme.art_dark(root.current.art_hue ?? 0) }
             GradientStop { position: 1; color: "black" }
         }
 
@@ -96,7 +96,7 @@ Window {
                 }
 
                 Label {
-                    visible: root.playlistModel.upcoming.length > 0
+                    visible: root.playlist_model.upcoming.length > 0
                     text: qsTr("UP NEXT")
                     color: Theme.subdued
                     font.pixelSize: 12 * root.zoom
@@ -107,7 +107,7 @@ Window {
 
                 // Each one smaller and fainter than the one before.
                 Repeater {
-                    model: root.playlistModel.upcoming
+                    model: root.playlist_model.upcoming
 
                     Label {
                         required property var modelData

@@ -24,7 +24,7 @@ QtObject {
     }
 
     // 1 h 42 min, or 34 min under an hour.
-    function longDuration(seconds: real): string {
+    function long_duration(seconds: real): string {
         const minutes = Math.round(Math.max(0, seconds) / 60);
         const hours = Math.floor(minutes / 60);
         return hours > 0 ? qsTr("%1 h %2 min").arg(hours).arg(minutes % 60) : qsTr("%1 min").arg(minutes);

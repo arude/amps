@@ -23,30 +23,30 @@ QtObject {
     readonly property color subdued: "#b3b3b3"
     readonly property color muted: "#727272"
     readonly property color accent: "#1ed760"
-    readonly property color accentHover: "#3be477"
+    readonly property color accent_hover: "#3be477"
 
     readonly property int radius: 8
     readonly property int gap: 8
     readonly property int padding: 16
 
-    readonly property int fontSmall: 12
-    readonly property int fontBody: 14
-    readonly property int fontTitle: 16
-    readonly property int fontHeading: 24
+    readonly property int font_small: 12
+    readonly property int font_body: 14
+    readonly property int font_title: 16
+    readonly property int font_heading: 24
 
     // Bound here, so it resolves against this file wherever icon() is called.
-    readonly property url iconRoot: Qt.resolvedUrl("icons/")
+    readonly property url icon_root: Qt.resolvedUrl("icons/")
 
     // The URL of one of the icons in icons/, by name without the extension.
     function icon(name: string): url {
-        return iconRoot + name + ".svg";
+        return icon_root + name + ".svg";
     }
 
     // The two colours of the placeholder cover art for a hue of 0 to 359.
-    function artLight(hue: int): color {
+    function art_light(hue: int): color {
         return Qt.hsla(hue / 360, 0.55, 0.45, 1);
     }
-    function artDark(hue: int): color {
+    function art_dark(hue: int): color {
         return Qt.hsla(((hue + 40) % 360) / 360, 0.5, 0.18, 1);
     }
 }

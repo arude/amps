@@ -35,7 +35,7 @@ ColumnLayout {
 
         DarkComboBox {
             visible: root.modelData.kind === "choice"
-            model: root.modelData.choiceLabels
+            model: root.modelData.choice_labels
             currentIndex: root.modelData.choices.indexOf(root.modelData.value)
             Layout.preferredWidth: 200
             onActivated: index => root.modelData.value = root.modelData.choices[index]
@@ -75,7 +75,7 @@ ColumnLayout {
         visible: root.modelData.description.length > 0
         text: root.modelData.description
         color: Theme.subdued
-        font.pixelSize: Theme.fontSmall
+        font.pixelSize: Theme.font_small
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
     }

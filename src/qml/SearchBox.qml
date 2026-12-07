@@ -19,7 +19,7 @@ TextField {
     selectedTextColor: "black"
     placeholderText: qsTr("What do you want to play?")
     placeholderTextColor: Theme.subdued
-    font.pixelSize: Theme.fontTitle
+    font.pixelSize: Theme.font_title
 
     Keys.onEscapePressed: clear()
 
@@ -34,7 +34,7 @@ TextField {
         anchors.left: parent.left
         anchors.leftMargin: 14
         anchors.verticalCenter: parent.verticalCenter
-        iconName: "search"
+        icon_name: "search"
         size: 20
         color: control.activeFocus ? Theme.text : Theme.subdued
     }
@@ -44,8 +44,8 @@ TextField {
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
         visible: control.text.length > 0
-        iconName: "clear"
-        iconSize: 16
+        icon_name: "clear"
+        icon_size: 16
         tip: qsTr("Clear")
         onClicked: {
             control.clear();

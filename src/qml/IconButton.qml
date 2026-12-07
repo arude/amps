@@ -12,22 +12,22 @@ import QtQuick.Controls.Basic
 Button {
     id: control
 
-    property string iconName
-    property int iconSize: 20
+    property string icon_name
+    property int icon_size: 20
     property string tip
     // A switch that is on. Bound rather than checked, which a click would
     // toggle on its own, breaking the binding.
     property bool active
-    property color iconColor: active ? Theme.accent : hovered ? Theme.text : Theme.subdued
+    property color icon_color: active ? Theme.accent : hovered ? Theme.text : Theme.subdued
 
     display: AbstractButton.IconOnly
     flat: true
     padding: 6
     focusPolicy: Qt.NoFocus
-    icon.source: Theme.icon(iconName)
-    icon.width: iconSize
-    icon.height: iconSize
-    icon.color: enabled ? iconColor : Theme.muted
+    icon.source: Theme.icon(icon_name)
+    icon.width: icon_size
+    icon.height: icon_size
+    icon.color: enabled ? icon_color : Theme.muted
 
     ToolTip.visible: hovered && tip.length > 0
     ToolTip.delay: 600

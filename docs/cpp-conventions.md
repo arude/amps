@@ -217,6 +217,25 @@ inline auto counter::value() const -> std::size_t
   blocker, never by disconnecting and reconnecting. The block then ends with
   the scope, exceptions included.
 
+## QML
+
+QML takes the naming rules above wherever the language leaves the choice, so a
+name reads the same on both sides of the C++ boundary.
+
+- `snake_case` for ids, properties, signals, functions, parameters and locals:
+  `search_model`, `icon_name`, `status_requested`. Model roles, contribution
+  points and setting keys, which QML reads as names, follow.
+- Types are `CamelCase`, because QML requires a type's name to start with a
+  capital: components and their files, inline components, enums and their
+  values, and the names `QML_NAMED_ELEMENT` gives — `SearchPane.qml`,
+  `SearchModel`.
+- QML names the handlers, not us: `on` and the signal's name with its first
+  letter capitalised, and for a property's change the property's name with
+  `Changed` after it. `status_requested` is handled by `onStatus_requested`,
+  and a change of `icon_name` by `onIcon_nameChanged`.
+- What Qt names keeps Qt's spelling: `currentIndex`, `implicitHeight`,
+  `modelData`.
+
 ## Modern C++
 
 - Almost always `auto` (AAA): declare variables with `auto`, and where the type

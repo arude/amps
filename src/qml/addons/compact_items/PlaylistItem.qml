@@ -13,8 +13,8 @@ import Amps
 AddonItem {
     id: root
 
-    readonly property bool showKind: addon?.setting("show_kind") ?? true
-    readonly property bool showDuration: addon?.setting("show_duration") ?? true
+    readonly property bool show_kind: addon?.setting("show_kind") ?? true
+    readonly property bool show_duration: addon?.setting("show_duration") ?? true
 
     implicitHeight: 32
 
@@ -34,7 +34,7 @@ AddonItem {
                 visible: !root.current
                 text: root.row + 1
                 color: Theme.subdued
-                font.pixelSize: Theme.fontSmall
+                font.pixelSize: Theme.font_small
             }
             PlayingBars {
                 anchors.right: parent.right
@@ -45,8 +45,8 @@ AddonItem {
             }
         }
         Icon {
-            visible: root.showKind
-            iconName: root.entry?.kind ?? "audio"
+            visible: root.show_kind
+            icon_name: root.entry?.kind ?? "audio"
             size: 16
             color: Theme.subdued
         }
@@ -66,7 +66,7 @@ AddonItem {
             Layout.fillWidth: true
         }
         Label {
-            visible: root.showDuration
+            visible: root.show_duration
             text: Format.duration(root.entry?.duration ?? 0)
             color: Theme.subdued
         }

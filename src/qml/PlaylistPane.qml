@@ -14,15 +14,15 @@ import QtQuick.Layouts
 Rectangle {
     id: root
 
-    required property PlaylistModel playlistModel
+    required property PlaylistModel playlist_model
     required property Player player
-    readonly property Addon itemAddon: Addons.provider("playlist_item", Addons.playlistItems)
+    readonly property Addon item_addon: Addons.provider("playlist_item", Addons.playlist_items)
 
     color: Theme.panel
     radius: Theme.radius
 
     function play(row: int) {
-        root.playlistModel.current_index = row;
+        root.playlist_model.current_index = row;
         root.player.playing = true;
     }
 
@@ -36,15 +36,15 @@ Rectangle {
         Label {
             text: qsTr("Playlist")
             color: Theme.text
-            font.pixelSize: Theme.fontHeading
+            font.pixelSize: Theme.font_heading
             font.bold: true
             Layout.leftMargin: Theme.gap
             Layout.topMargin: 4
         }
         Label {
-            text: (root.playlistModel.count === 1 ? qsTr("1 entry") : qsTr("%1 entries").arg(Format.count(root.playlistModel.count))) + " • " + Format.longDuration(root.playlistModel.total_duration)
+            text: (root.playlist_model.count === 1 ? qsTr("1 entry") : qsTr("%1 entries").arg(Format.count(root.playlist_model.count))) + " • " + Format.long_duration(root.playlist_model.total_duration)
             color: Theme.subdued
-            font.pixelSize: Theme.fontSmall
+            font.pixelSize: Theme.font_small
             Layout.leftMargin: Theme.gap
             Layout.bottomMargin: Theme.gap
         }
@@ -53,7 +53,7 @@ Rectangle {
             id: entries
 
             clip: true
-            model: root.playlistModel
+            model: root.playlist_model
             currentIndex: -1
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationEnabled: true
@@ -68,9 +68,9 @@ Rectangle {
 
             delegate: ItemRow {
                 width: ListView.view.width
-                addon: root.itemAddon
+                addon: root.item_addon
                 point: "playlist_item"
-                current: index === root.playlistModel.current_index
+                current: index === root.playlist_model.current_index
                 playing: current && root.player.playing
                 selected: ListView.isCurrentItem
                 onClicked: {
@@ -86,11 +86,11 @@ Rectangle {
             }
 
             Connections {
-                target: root.playlistModel
+                target: root.playlist_model
 
                 function onCurrent_changed() {
-                    if (root.playlistModel.current_index >= 0)
-                        entries.positionViewAtIndex(root.playlistModel.current_index, ListView.Contain);
+                    if (root.playlist_model.current_index >= 0)
+                        entries.positionViewAtIndex(root.playlist_model.current_index, ListView.Contain);
                 }
             }
 
@@ -98,7 +98,7 @@ Rectangle {
                 anchors.centerIn: parent
                 visible: entries.count === 0
                 color: Theme.subdued
-                font.pixelSize: Theme.fontTitle
+                font.pixelSize: Theme.font_title
                 text: qsTr("The playlist is empty. Double-click a search result to add it.")
             }
         }

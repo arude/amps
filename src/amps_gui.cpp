@@ -48,9 +48,9 @@ auto amps_gui::run(const int argc, char** argv) -> int
   engine_ = std::make_unique<QQmlApplicationEngine>();
   engine_->setInitialProperties(
     QVariantMap{
-      {  QStringLiteral("searchModel"),   QVariant::fromValue(search_.get())},
-      {QStringLiteral("playlistModel"), QVariant::fromValue(playlist_.get())},
-      {       QStringLiteral("player"),   QVariant::fromValue(player_.get())},
+      {  QStringLiteral("search_model"),   QVariant::fromValue(search_.get())},
+      {QStringLiteral("playlist_model"), QVariant::fromValue(playlist_.get())},
+      {        QStringLiteral("player"),   QVariant::fromValue(player_.get())},
   });
 
   QObject::connect(

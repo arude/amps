@@ -14,7 +14,7 @@ import Amps
 AddonItem {
     id: root
 
-    readonly property bool showArt: addon?.setting("show_art") ?? true
+    readonly property bool show_art: addon?.setting("show_art") ?? true
 
     implicitHeight: 56
 
@@ -34,7 +34,7 @@ AddonItem {
                 visible: !root.hovered && !root.current
                 text: root.row + 1
                 color: Theme.subdued
-                font.pixelSize: Theme.fontTitle
+                font.pixelSize: Theme.font_title
             }
             PlayingBars {
                 anchors.right: parent.right
@@ -46,13 +46,13 @@ AddonItem {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.hovered
-                iconName: root.current && root.playing ? "pause" : "play"
+                icon_name: root.current && root.playing ? "pause" : "play"
                 size: 16
             }
         }
 
         ArtTile {
-            visible: root.showArt
+            visible: root.show_art
             size: 40
             hue: root.entry?.art_hue ?? 0
             kind: root.entry?.kind ?? "audio"
@@ -65,7 +65,7 @@ AddonItem {
             Label {
                 text: root.entry?.title ?? ""
                 color: root.current ? Theme.accent : Theme.text
-                font.pixelSize: Theme.fontTitle
+                font.pixelSize: Theme.font_title
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }

@@ -17,7 +17,7 @@ QtObject {
     property var value
     // For "choice": the values, and the labels shown for them in the same order.
     property var choices: []
-    property var choiceLabels: []
+    property var choice_labels: []
     // For "number".
     property real from: 0
     property real to: 100

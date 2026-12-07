@@ -15,8 +15,8 @@ import Amps
 AddonItem {
     id: root
 
-    readonly property bool showAlbum: (addon?.setting("show_album") ?? true) && width > 560
-    readonly property bool showDate: width > 420
+    readonly property bool show_album: (addon?.setting("show_album") ?? true) && width > 560
+    readonly property bool show_date: width > 420
 
     implicitHeight: 36
 
@@ -37,12 +37,12 @@ AddonItem {
         }
         Heading {
             text: qsTr("Album")
-            visible: root.showAlbum
+            visible: root.show_album
             Layout.preferredWidth: Math.round(root.width * 0.24)
         }
         Heading {
             text: qsTr("Date added")
-            visible: root.showDate
+            visible: root.show_date
             Layout.preferredWidth: 104
         }
         Item {
@@ -52,7 +52,7 @@ AddonItem {
             Icon {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                iconName: "clock"
+                icon_name: "clock"
                 size: 16
                 color: Theme.subdued
             }
@@ -61,7 +61,7 @@ AddonItem {
 
     component Heading: Label {
         color: Theme.subdued
-        font.pixelSize: Theme.fontBody
+        font.pixelSize: Theme.font_body
         elide: Text.ElideRight
     }
 }

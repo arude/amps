@@ -19,16 +19,16 @@ ThemedDialog {
     // The tree, flattened: depth indents an entry under the one before.
     readonly property var pages: {
         const list = [
-            { title: qsTr("General"), depth: 0, page: generalPage, addon: null },
-            { title: qsTr("Add-ons"), depth: 0, page: addonsPage, addon: null }
+            { title: qsTr("General"), depth: 0, page: general_page, addon: null },
+            { title: qsTr("Add-ons"), depth: 0, page: addons_page, addon: null }
         ];
         for (const addon of Addons.all)
-            list.push({ title: addon.name, depth: 1, page: addonPage, addon: addon });
+            list.push({ title: addon.name, depth: 1, page: addon_page, addon: addon });
         return list;
     }
     readonly property var page: pages[tree.currentIndex] ?? pages[0]
 
-    function showAddon(addon: Addon) {
+    function show_addon(addon: Addon) {
         tree.currentIndex = pages.findIndex(entry => entry.addon === addon);
     }
 
@@ -131,19 +131,19 @@ ThemedDialog {
     }
 
     Component {
-        id: generalPage
+        id: general_page
 
         GeneralPage {}
     }
     Component {
-        id: addonsPage
+        id: addons_page
 
         AddonsPage {
-            onAddonOpened: addon => root.showAddon(addon)
+            onAddon_opened: addon => root.show_addon(addon)
         }
     }
     Component {
-        id: addonPage
+        id: addon_page
 
         AddonPage {}
     }

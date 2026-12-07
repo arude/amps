@@ -11,12 +11,12 @@ import QtQuick.Controls.impl
 // their own button icons with; the icons themselves are drawn in white.
 IconImage {
     // IconImage's own name property is for icon themes, and final.
-    property string iconName
+    property string icon_name
     property int size: 20
 
     width: size
     height: size
     sourceSize: Qt.size(size, size)
-    source: Theme.icon(iconName)
+    source: Theme.icon(icon_name)
     color: Theme.text
 }

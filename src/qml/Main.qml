@@ -12,8 +12,8 @@ import QtQuick.Controls.Basic
 ApplicationWindow {
     id: window
 
-    required property SearchModel searchModel
-    required property PlaylistModel playlistModel
+    required property SearchModel search_model
+    required property PlaylistModel playlist_model
     required property Player player
 
     width: 1280
@@ -23,7 +23,7 @@ ApplicationWindow {
     visible: true
     title: qsTr("amps")
     color: Theme.window
-    font.pixelSize: Theme.fontBody
+    font.pixelSize: Theme.font_body
 
     // Colours for the stock controls that are not restyled, such as ToolTip
     // and the text fields, and for the dialogs, which inherit them.
@@ -55,7 +55,7 @@ ApplicationWindow {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: playerBar.top
+        anchors.bottom: player_bar.top
         anchors.margins: Theme.gap
         anchors.bottomMargin: 0
 
@@ -65,11 +65,11 @@ ApplicationWindow {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: (panes.width - Theme.gap) / 2
-            searchModel: window.searchModel
-            playlistModel: window.playlistModel
-            onStatusRequested: statusDialog.open()
-            onOptionsRequested: optionsDialog.open()
-            onQuitRequested: Qt.quit()
+            search_model: window.search_model
+            playlist_model: window.playlist_model
+            onStatus_requested: status_dialog.open()
+            onOptions_requested: options_dialog.open()
+            onQuit_requested: Qt.quit()
             onQueued: title => toast.show(qsTr("Added “%1” to the playlist").arg(title))
         }
 
@@ -78,7 +78,7 @@ ApplicationWindow {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: (panes.width - Theme.gap) / 2
-            playlistModel: window.playlistModel
+            playlist_model: window.playlist_model
             player: window.player
         }
 
@@ -92,25 +92,25 @@ ApplicationWindow {
     }
 
     PlayerBar {
-        id: playerBar
+        id: player_bar
 
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        playlistModel: window.playlistModel
+        playlist_model: window.playlist_model
         player: window.player
-        videoWindowShown: videoWindow.visible
-        onVideoWindowToggled: videoWindow.visible = !videoWindow.visible
+        video_window_shown: video_window.visible
+        onVideo_window_toggled: video_window.visible = !video_window.visible
     }
 
     VideoWindow {
-        id: videoWindow
+        id: video_window
 
         // A window of its own rather than one kept above the main window, so
         // it can go full screen on another display.
         transientParent: null
         visible: true
-        playlistModel: window.playlistModel
+        playlist_model: window.playlist_model
         player: window.player
 
         // Beside the main window to start with. Set once rather than bound,
@@ -122,10 +122,10 @@ ApplicationWindow {
     }
 
     OptionsDialog {
-        id: optionsDialog
+        id: options_dialog
     }
 
     StatusDialog {
-        id: statusDialog
+        id: status_dialog
     }
 }

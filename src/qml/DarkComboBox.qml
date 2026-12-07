@@ -44,7 +44,7 @@ ComboBox {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 visible: option.chosen
-                iconName: "check"
+                icon_name: "check"
                 size: 16
                 color: Theme.accent
             }
@@ -58,7 +58,7 @@ ComboBox {
     indicator: Icon {
         x: control.width - width - 10
         y: (control.height - height) / 2
-        iconName: "chevron-down"
+        icon_name: "chevron-down"
         size: 16
         color: control.hovered || control.popup.visible ? Theme.text : Theme.subdued
         opacity: control.enabled ? 1 : 0.4

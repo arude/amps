@@ -17,20 +17,20 @@ import QtQuick.Layouts
 Rectangle {
     id: root
 
-    required property SearchModel searchModel
-    required property PlaylistModel playlistModel
-    readonly property Addon itemAddon: Addons.provider("search_item", Addons.searchItems)
+    required property SearchModel search_model
+    required property PlaylistModel playlist_model
+    readonly property Addon item_addon: Addons.provider("search_item", Addons.search_items)
 
-    signal statusRequested
-    signal optionsRequested
-    signal quitRequested
+    signal status_requested
+    signal options_requested
+    signal quit_requested
     signal queued(string title)
 
     color: Theme.panel
     radius: Theme.radius
 
     function queue(row: ItemRow) {
-        if (row && root.playlistModel.append(row.model.entry_id))
+        if (row && root.playlist_model.append(row.model.entry_id))
             root.queued(row.model.title);
     }
 
@@ -47,17 +47,17 @@ Rectangle {
             Layout.rightMargin: Theme.gap
 
             IconButton {
-                id: menuButton
+                id: menu_button
 
-                iconName: "menu"
-                iconSize: 22
+                icon_name: "menu"
+                icon_size: 22
                 tip: qsTr("Menu")
                 // Not over the menu it has just opened.
-                ToolTip.visible: menuButton.hovered && !mainMenu.visible
-                onClicked: mainMenu.visible ? mainMenu.close() : mainMenu.popup(menuButton, 0, menuButton.height + 4)
+                ToolTip.visible: menu_button.hovered && !main_menu.visible
+                onClicked: main_menu.visible ? main_menu.close() : main_menu.popup(menu_button, 0, menu_button.height + 4)
 
                 DarkMenu {
-                    id: mainMenu
+                    id: main_menu
 
                     // A press on the button is left to the button, which
                     // closes the menu itself; otherwise the press would close
@@ -66,11 +66,11 @@ Rectangle {
 
                     DarkMenuItem {
                         text: qsTr("Status")
-                        onTriggered: root.statusRequested()
+                        onTriggered: root.status_requested()
                     }
                     DarkMenuItem {
                         text: qsTr("Options…")
-                        onTriggered: root.optionsRequested()
+                        onTriggered: root.options_requested()
                     }
                     MenuSeparator {
                         contentItem: Rectangle {
@@ -80,62 +80,62 @@ Rectangle {
                     }
                     DarkMenuItem {
                         text: qsTr("Close")
-                        onTriggered: root.quitRequested()
+                        onTriggered: root.quit_requested()
                     }
                 }
             }
 
             AbstractButton {
-                id: optionsButton
+                id: options_button
 
-                readonly property bool filtered: !(root.searchModel.show_audio && root.searchModel.show_video && root.searchModel.show_playlists)
+                readonly property bool filtered: !(root.search_model.show_audio && root.search_model.show_video && root.search_model.show_playlists)
 
                 implicitHeight: 36
                 leftPadding: 10
                 rightPadding: 8
                 focusPolicy: Qt.NoFocus
-                ToolTip.visible: hovered && !searchOptions.visible
+                ToolTip.visible: hovered && !search_options.visible
                 ToolTip.delay: 600
                 ToolTip.text: qsTr("Sort and filter the results")
-                onClicked: searchOptions.visible ? searchOptions.close() : searchOptions.open()
+                onClicked: search_options.visible ? search_options.close() : search_options.open()
 
                 background: Rectangle {
                     radius: height / 2
-                    color: optionsButton.down || searchOptions.visible ? Theme.selected : optionsButton.hovered ? Theme.hover : "transparent"
+                    color: options_button.down || search_options.visible ? Theme.selected : options_button.hovered ? Theme.hover : "transparent"
                 }
                 contentItem: Row {
                     spacing: 2
 
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        iconName: "sort"
-                        color: optionsButton.filtered ? Theme.accent : optionsButton.hovered ? Theme.text : Theme.subdued
+                        icon_name: "sort"
+                        color: options_button.filtered ? Theme.accent : options_button.hovered ? Theme.text : Theme.subdued
                     }
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        iconName: "chevron-down"
+                        icon_name: "chevron-down"
                         size: 16
-                        color: optionsButton.hovered ? Theme.text : Theme.subdued
+                        color: options_button.hovered ? Theme.text : Theme.subdued
                     }
                 }
 
                 SearchOptions {
-                    id: searchOptions
+                    id: search_options
 
-                    y: optionsButton.height + 4
+                    y: options_button.height + 4
                     // A press on the button is left to the button, as for
                     // the main menu.
                     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
-                    searchModel: root.searchModel
+                    search_model: root.search_model
                 }
             }
 
             SearchBox {
-                id: searchBox
+                id: search_box
 
                 focus: true
                 Layout.fillWidth: true
-                onTextChanged: root.searchModel.query = text
+                onTextChanged: root.search_model.query = text
                 Keys.onDownPressed: {
                     if (results.count > 0) {
                         results.currentIndex = Math.max(results.currentIndex, 0);
@@ -146,23 +146,23 @@ Rectangle {
         }
 
         Label {
-            text: !root.searchModel.active ? "" : root.searchModel.match_count === 1 ? qsTr("1 result") : qsTr("%1 results").arg(Format.count(root.searchModel.match_count))
-            visible: root.searchModel.active
+            text: !root.search_model.active ? "" : root.search_model.match_count === 1 ? qsTr("1 result") : qsTr("%1 results").arg(Format.count(root.search_model.match_count))
+            visible: root.search_model.active
             color: Theme.subdued
-            font.pixelSize: Theme.fontSmall
+            font.pixelSize: Theme.font_small
             Layout.leftMargin: Theme.padding
             Layout.topMargin: 4
         }
 
         ColumnLayout {
-            visible: root.searchModel.active && root.searchModel.match_count > 0 && header.implicitHeight > 0
+            visible: root.search_model.active && root.search_model.match_count > 0 && header.implicitHeight > 0
             spacing: 0
             Layout.fillWidth: true
 
             AddonSlot {
                 id: header
 
-                addon: root.itemAddon
+                addon: root.item_addon
                 point: "search_header"
                 Layout.fillWidth: true
                 Layout.preferredHeight: implicitHeight
@@ -180,7 +180,7 @@ Rectangle {
             id: results
 
             clip: true
-            model: root.searchModel
+            model: root.search_model
             currentIndex: -1
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationEnabled: true
@@ -194,7 +194,7 @@ Rectangle {
             Keys.onEnterPressed: root.queue(currentItem as ItemRow)
             Keys.onUpPressed: event => {
                 if (currentIndex <= 0)
-                    searchBox.forceActiveFocus();
+                    search_box.forceActiveFocus();
                 else
                     event.accepted = false;
             }
@@ -203,7 +203,7 @@ Rectangle {
                 id: row
 
                 width: ListView.view.width
-                addon: root.itemAddon
+                addon: root.item_addon
                 point: "search_item"
                 selected: ListView.isCurrentItem
                 onClicked: {
@@ -221,7 +221,7 @@ Rectangle {
             // The view keeps its current row number across a reset, which
             // would select whatever the new search put on that row.
             Connections {
-                target: root.searchModel
+                target: root.search_model
 
                 function onModelReset() {
                     results.currentIndex = -1;
@@ -235,8 +235,8 @@ Rectangle {
                 wrapMode: Text.WordWrap
                 visible: results.count === 0
                 color: Theme.subdued
-                font.pixelSize: Theme.fontTitle
-                text: !root.searchModel.active ? qsTr("Type at least %1 characters to search.").arg(root.searchModel.min_query_length) : qsTr("Nothing found for “%1”.").arg(root.searchModel.query.trim())
+                font.pixelSize: Theme.font_title
+                text: !root.search_model.active ? qsTr("Type at least %1 characters to search.").arg(root.search_model.min_query_length) : qsTr("Nothing found for “%1”.").arg(root.search_model.query.trim())
             }
         }
     }

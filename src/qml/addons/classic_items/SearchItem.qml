@@ -14,10 +14,10 @@ import Amps
 AddonItem {
     id: root
 
-    readonly property bool showArt: addon?.setting("show_art") ?? true
-    readonly property bool showAlbum: (addon?.setting("show_album") ?? true) && width > 560
-    readonly property bool showDate: width > 420
-    readonly property string dateStyle: addon?.setting("date_style") ?? "short"
+    readonly property bool show_art: addon?.setting("show_art") ?? true
+    readonly property bool show_album: (addon?.setting("show_album") ?? true) && width > 560
+    readonly property bool show_date: width > 420
+    readonly property string date_style: addon?.setting("date_style") ?? "short"
 
     implicitHeight: 56
 
@@ -37,13 +37,13 @@ AddonItem {
                 visible: !root.hovered
                 text: root.row + 1
                 color: Theme.subdued
-                font.pixelSize: Theme.fontTitle
+                font.pixelSize: Theme.font_title
             }
             Icon {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.hovered
-                iconName: "play"
+                icon_name: "play"
                 size: 16
             }
         }
@@ -53,7 +53,7 @@ AddonItem {
             Layout.fillWidth: true
 
             ArtTile {
-                visible: root.showArt
+                visible: root.show_art
                 size: 40
                 hue: root.entry?.art_hue ?? 0
                 kind: root.entry?.kind ?? "audio"
@@ -66,7 +66,7 @@ AddonItem {
                 Label {
                     text: root.entry?.title ?? ""
                     color: Theme.text
-                    font.pixelSize: Theme.fontTitle
+                    font.pixelSize: Theme.font_title
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -80,7 +80,7 @@ AddonItem {
                     Label {
                         text: root.entry?.artist ?? ""
                         color: Theme.subdued
-                        font.pixelSize: Theme.fontBody
+                        font.pixelSize: Theme.font_body
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -89,15 +89,15 @@ AddonItem {
         }
 
         Label {
-            visible: root.showAlbum
+            visible: root.show_album
             text: root.entry?.album ?? ""
             color: Theme.subdued
             elide: Text.ElideRight
             Layout.preferredWidth: Math.round(root.width * 0.24)
         }
         Label {
-            visible: root.showDate
-            text: root.entry?.date_added ? Format.date(root.entry?.date_added, root.dateStyle) : ""
+            visible: root.show_date
+            text: root.entry?.date_added ? Format.date(root.entry?.date_added, root.date_style) : ""
             color: Theme.subdued
             elide: Text.ElideRight
             Layout.preferredWidth: 104
