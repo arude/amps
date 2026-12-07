@@ -18,11 +18,14 @@
 #include <QObject>
 #include <QQmlApplicationEngine>
 #include <QString>
+#include <QTimer>
 #include <QVariant>
 #include <QVariantMap>
 
+#include <chrono>
 #include <cstddef>
 #include <memory>
+#include <optional>
 
 namespace amps
 {
@@ -37,7 +40,7 @@ amps_gui::~amps_gui() = default;
 
 ///
 ///
-auto amps_gui::run(const int argc, char** argv) -> int
+auto amps_gui::run(const int argc, char** argv, const std::optional<std::chrono::milliseconds> quit_after) -> int
 {
   argc_ = argc;
   app_ = std::make_unique<QGuiApplication>(argc_, argv);
@@ -62,6 +65,10 @@ auto amps_gui::run(const int argc, char** argv) -> int
     [] -> void { QCoreApplication::exit(1); },
     Qt::QueuedConnection);
   engine_->loadFromModule("Amps", "Main");
+  if(quit_after)
+  {
+    QTimer::singleShot(*quit_after, app_.get(), &QCoreApplication::quit);
+  }
 
   return QGuiApplication::exec();
 }

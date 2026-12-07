@@ -10,7 +10,9 @@
 
 #include "media_entry.hpp"
 
+#include <chrono>
 #include <memory>
+#include <optional>
 #include <vector>
 
 // Held through std::unique_ptr only, so Qt's headers stay in amps_gui.cpp and
@@ -60,10 +62,13 @@ public:
   /// \param argc Number of entries in argv.
   /// \param argv Command-line arguments, the program name first. Qt keeps
   ///             them, so they must outlive this object.
+  /// \param quit_after How long after the window opens to quit, as though
+  ///                   it had been closed. Unset, it waits for the window to
+  ///                   be closed.
   /// \return The event loop's exit code: 0 once the window is closed, 1 when
   ///         the QML fails to load.
   ///
-  [[nodiscard]] auto run(int argc, char** argv) -> int;
+  [[nodiscard]] auto run(int argc, char** argv, std::optional<std::chrono::milliseconds> quit_after) -> int;
 
 private:
   // Declared in this order because QGuiApplication keeps a reference to argc_,

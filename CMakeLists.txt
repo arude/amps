@@ -245,13 +245,32 @@ endif()
 # ---- Tests ----
 
 # Smoke tests of the executable, and a test suite for what can be tested apart
-# from the window. Running amps without arguments starts the window when there
-# is one, which nobody closes, so that test needs AMPS_GUI off. --help and
-# --version exercise the CLI11 module as well as the build.
+# from the window. --help and --version exercise the CLI11 module as well as
+# the build.
+#
+# Without the GUI, amps run without arguments starts and stops. With it, it
+# opens the window, which amps.gui has it close again after a few seconds. The
+# offscreen platform plugin needs no display, so the test runs on a CI runner
+# on every platform alike; what it leaves out is the native platform plugin
+# and the GPU, which are not what it is after. What it is after is the QML: a
+# missing import or plugin, or an error in a binding, is reported as a warning
+# rather than stopping amps, so the message pattern marks every warning and
+# the test fails on the mark. That catches, for instance, an icon Qt has no
+# SVG plugin to decode. Quitting rather than killing amps also exercises the
+# tear-down, when bindings still run against models going away.
 include(CTest)
 
 if(BUILD_TESTING)
-  if(NOT AMPS_GUI)
+  if(AMPS_GUI)
+    add_test(NAME amps.gui COMMAND amps --quit-after 3000)
+    set_tests_properties(
+      amps.gui
+      PROPERTIES
+        ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen;QT_MESSAGE_PATTERN=%{if-warning}amps.gui: warning: %{endif}%{if-critical}amps.gui: critical: %{endif}%{if-fatal}amps.gui: fatal: %{endif}%{message}"
+        FAIL_REGULAR_EXPRESSION "amps\\.gui: (warning|critical|fatal): "
+        TIMEOUT 60)
+  else()
     add_test(NAME amps.run COMMAND amps)
   endif()
   add_test(NAME amps.help COMMAND amps --help)
