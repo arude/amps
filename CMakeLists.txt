@@ -296,8 +296,12 @@ include(CTest)
 if(BUILD_TESTING)
   if(AMPS_GUI)
     add_test(NAME amps.gui COMMAND amps --quit-after 3000)
+    # Qt on Windows writes its messages to the debugger rather than to stderr
+    # when amps has no console of its own, as under CTest, unless told
+    # otherwise; the test would then see none of them.
     set(amps_gui_test_environment
         QT_QPA_PLATFORM=offscreen
+        QT_FORCE_STDERR_LOGGING=1
         "QT_MESSAGE_PATTERN=%{if-warning}amps.gui: warning: %{endif}%{if-critical}amps.gui: critical: %{endif}%{if-fatal}amps.gui: fatal: %{endif}%{message}"
     )
     if(APPLE)

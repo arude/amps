@@ -185,10 +185,12 @@ jobs:
     # The window's messages are marked by severity, as for the amps.gui test
     # in CMakeLists.txt, so a warning from Qt fails the run. Qt on Windows
     # writes them to the debugger rather than to stderr when it sees no
-    # console, as on a runner, unless told otherwise.
+    # console, as on a runner, unless told otherwise. The containers' locale
+    # is C, which Qt warns about; a desktop's is UTF-8.
     env:
       QT_MESSAGE_PATTERN: '%{if-warning}amps.gui: warning: %{endif}%{if-critical}amps.gui: critical: %{endif}%{if-fatal}amps.gui: fatal: %{endif}%{message}'
       QT_FORCE_STDERR_LOGGING: 1
+      LC_ALL: C.UTF-8
 
     strategy:
       fail-fast: false
@@ -243,6 +245,8 @@ jobs:
       # Windows on its own platform plugin, which is the one windeployqt
       # deploys.
       - name: Run
+        env:
+          QML_IMPORT_TRACE: 1
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
             export QT_QPA_PLATFORM=offscreen
