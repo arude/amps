@@ -361,7 +361,7 @@ if(BUILD_TESTING)
     endif()
 
     # catch_discover_tests registers each test case with CTest individually.
-    # The slowest takes about ten seconds; one that hangs fails after a minute
+    # The slowest takes a few seconds; one that hangs fails after a minute
     # rather than CTest's default of 25.
     list(APPEND CMAKE_MODULE_PATH "${Catch2_SOURCE_DIR}/extras")
     include(Catch)

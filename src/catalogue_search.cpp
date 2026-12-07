@@ -129,9 +129,12 @@ auto catalogue_search::rows(
   {
     return {};
   }
-  return matches_ |
-         std::views::drop(offset) |
-         std::views::take(limit) |
+  // Clamped here rather than left to views::drop() and views::take(), which
+  // take signed counts: a limit of SIZE_MAX, meaning every match, would turn
+  // negative on the way.
+  const auto first = std::min(offset, matches_.size());
+  const auto count = std::min(limit, matches_.size() - first);
+  return std::span{matches_}.subspan(first, count) |
          std::views::transform([this](const std::size_t entry) -> media_entry { return catalogue_[entry]; }) |
          std::ranges::to<std::vector>();
 }
