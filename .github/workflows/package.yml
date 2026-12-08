@@ -94,9 +94,10 @@ jobs:
 
       # Windows has no Qt of its own, so the installer brings the one amps is
       # built against; windeployqt copies it in, as the install rules in
-      # CMakeLists.txt say. It is 6.12 or newer: before 6.12, QCollator's sort
-      # keys are broken on Windows (QTBUG-88704), and amps compares titles the
-      # slower way instead (sort_keys_work in src/catalogue_search.cpp). From
+      # CMakeLists.txt say. It is 6.12 or newer, which has QCollator's sort keys
+      # fixed on Windows (QTBUG-88704). Without the fix, amps compares titles
+      # the slower way instead; sort_keys_work in src/catalogue_search.cpp
+      # lists the releases that have it, and 6.9 and 6.10 never will. From
       # 6.11 on, Qt lays out its Windows downloads in a way that aqtinstall
       # 3.3.0, the newest release, cannot read, so install-qt-action installs
       # aqt from a commit on its master branch that can. The commit is pinned,

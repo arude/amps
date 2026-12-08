@@ -13,11 +13,12 @@
 #include <QChar>
 #include <QCollator>
 #include <QCollatorSortKey>
+#include <QLibraryInfo>
 #include <QString>
 #include <QStringMatcher>
 #include <QStringView>
-#include <QtGlobal>
 #include <QtTypes>
+#include <QVersionNumber>
 
 #include <Qt>
 
@@ -55,16 +56,34 @@ auto ranks(const std::span<const std::size_t> order) -> std::vector<std::size_t>
   return result;
 }
 
-// Whether Qt's sort keys order titles as its collator does. Before Qt 6.12, a
-// key on Windows is twice the length of what Windows writes into it, and
+// Whether Qt's sort keys order titles as its collator does. In an unfixed Qt,
+// a key on Windows is twice the length of what Windows writes into it, and
 // comparing two keys reads the half nobody wrote (QTBUG-88704). The order then
 // differs from one comparison to the next, and std::sort may run off the end
 // of the range.
+//
+// Fixed in 6.8.8, 6.11.2 and 6.12.0, by qtbase 677c6a1e96 and its picks; 6.9
+// and 6.10 never had it. Open-source 6.8 has it from the LGPL release of 6.8.8,
+// which follows the commercial one by about a year. The check is of the Qt amps
+// runs on rather than QT_VERSION, as patch releases are binary compatible both
+// ways: amps built against 6.11.2 may well run on 6.11.1. The Windows
+// installer brings a fixed Qt (package.yml), so the slow path is left to builds
+// against an older one, CI's against 6.8.0 among them.
+//
+// Without the keys, name order costs three to four times as much. For 100,000
+// distinct titles, it took 0.4 s rather than 0.13 s with Qt 6.11.3 on GitHub's
+// windows-latest runner in December 2026. That is most of a first search, which
+// took 0.5 s with Qt 6.8.0.
+auto sort_keys_work() -> bool
+{
 #if (defined _WIN32)
-inline constexpr auto sort_keys_work = QT_VERSION >= QT_VERSION_CHECK(6, 12, 0);
+  const auto version = QLibraryInfo::version();
+  return version >= QVersionNumber{6, 11, 2} ||
+         (version >= QVersionNumber{6, 8, 8} && version < QVersionNumber{6, 9, 0});
 #else
-inline constexpr auto sort_keys_work = true;
+  return true;
 #endif // #if (defined _WIN32)
+}
 
 // The catalogue's entries in name order: their titles as the locale collates
 // them, ignoring case, and in catalogue order where two collate alike.
@@ -79,7 +98,7 @@ auto name_order(const std::span<const amps::media_entry> catalogue) -> std::vect
   auto order = std::views::iota(std::size_t{0}, catalogue.size()) | std::ranges::to<std::vector>();
   const auto before = [](const int result, const std::size_t lhs, const std::size_t rhs) -> bool
   { return result != 0 ? result < 0 : lhs < rhs; };
-  if constexpr(sort_keys_work)
+  if(sort_keys_work())
   {
     // Sort keys turn each comparison into a byte compare, where
     // QCollator::compare() would collate both titles afresh every time.
