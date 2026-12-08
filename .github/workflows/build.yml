@@ -106,3 +106,84 @@ jobs:
       # Catch2 suite in test/.
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+  # Debian 13 is the reason amps still supports GCC 14: it ships nothing
+  # newer. CMakeLists.txt takes CLI11's headers rather than its module on GCC
+  # before 15, and the runners' GCC is 15, so this is the only job that builds
+  # that fallback. It also builds against a distribution's Qt, 6.8.2, where
+  # the jobs above use Qt's own binaries.
+  debian:
+    name: Linux / GCC 14, Debian 13
+    runs-on: ubuntu-latest
+    container: debian:13
+
+    defaults:
+      run:
+        shell: bash
+
+    # The container's locale is C, which Qt warns about, and amps.gui fails
+    # on any warning.
+    env:
+      LC_ALL: C.UTF-8
+
+    steps:
+      # The image has no compiler. git is for CPM, which clones the
+      # dependencies, and lets checkout make a real repository. The QML modules
+      # and the SVG plugin are what the window loads at run time, as
+      # cmake/packaging.cmake lists for the deb.
+      #
+      # CMake comes from trixie-backports, as README.md tells anyone building
+      # on Debian 13 to get it, since trixie's own is 3.31. Taking it from
+      # there rather than from get-cmake, as the jobs above do, checks that
+      # route works.
+      - name: Install build tools and Qt
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/trixie-backports.list
+          apt-get update
+          apt-get install -y --no-install-recommends -t trixie-backports cmake
+          apt-get install -y --no-install-recommends \
+            g++ ninja-build git ca-certificates \
+            qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
+            qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+            qml6-module-qtquick-templates qml6-module-qtquick-window qt6-svg-plugins
+          cmake --version
+          g++ --version
+
+      - uses: actions/checkout@v4
+
+      # Fails unless configure took CLI11's headers, so that this job keeps
+      # testing the fallback rather than the module, should the condition in
+      # CMakeLists.txt change.
+      - name: Configure (Debug)
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug | tee build-configure.log
+          grep -q 'amps: CLI11 as a C++20 module: OFF' build-configure.log
+
+      - name: Build (Debug)
+        run: cmake --build build
+
+      # As in the jobs above. Qt 6.8.2's qmllint does not read the warning
+      # limit from .qmllint.ini either.
+      - name: Lint QML
+        run: |
+          cmake --build build --target amps_qmllint amps_qmllint_addons 2>&1 | tee build/qmllint.log
+          ! grep -E '^(Warning|Error):' build/qmllint.log
+
+      - name: Test (Debug)
+        run: ctest --test-dir build --output-on-failure
+
+      # GCC 14 crashed only in an optimised build importing the module, so
+      # an optimised build is what shows the headers hold.
+      - name: Configure (Release)
+        run: |
+          cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release | tee build-release-configure.log
+          grep -q 'amps: CLI11 as a C++20 module: OFF' build-release-configure.log
+
+      - name: Build (Release)
+        run: cmake --build build-release
+
+      - name: Test (Release)
+        run: ctest --test-dir build-release --output-on-failure
