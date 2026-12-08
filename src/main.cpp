@@ -68,7 +68,8 @@ auto main(const int argc, char** argv) -> int
   try
   {
     auto cli = CLI::App{"Advanced Media Playlist System", "amps"};
-    amps::amps_app::setup_cli(cli);
+    auto options = amps::amps_app::run_options{};
+    amps::amps_app::setup_cli(cli, options);
 
     try
     {
@@ -93,7 +94,7 @@ auto main(const int argc, char** argv) -> int
     const auto session = arude::log_session::start(arude::log_config{});
     ARUDE_LOGI("amps", "amps {} starting", AMPS_VERSION);
     auto app = amps::amps_app{};
-    const auto result = app.run(argc, argv);
+    const auto result = app.run(argc, argv, options);
     ARUDE_LOGI("amps", "amps shutting down");
     return result;
   }

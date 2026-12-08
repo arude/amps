@@ -5,8 +5,6 @@
 // LICENSING.md for the alternative MIT license available by arrangement.
 
 import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Layouts
 
 // The status dialog. Empty until there is status to show.
 ThemedDialog {

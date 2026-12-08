@@ -105,9 +105,7 @@ endif()
 
 # ---- Qt ----
 
-# The window is Qt Quick, with its UI in QML. The CI builds and the installers
-# switch it off for now: none of them install or deploy Qt yet, and the smoke
-# test would wait forever on a window nobody closes.
+# The window is Qt Quick, with its UI in QML.
 option(AMPS_GUI "Build the Qt Quick window" ON)
 
 if(AMPS_GUI)
@@ -193,16 +191,20 @@ if(AMPS_GUI)
     set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${alias})
   endforeach()
 
-  # The search, apart from the rest of the module's sources because the tests
-  # build it too.
-  set(amps_search_sources
+  # The models, the player and the search: every C++ source of the module,
+  # apart from the rest because the tests build them too.
+  set(amps_model_sources
       src/catalogue_search.cpp
       src/catalogue_search.hpp
       src/dummy_catalogue.cpp
       src/dummy_catalogue.hpp
+      src/dummy_player.cpp
+      src/dummy_player.hpp
       src/media_entry.hpp
       src/media_roles.cpp
       src/media_roles.hpp
+      src/playlist_model.cpp
+      src/playlist_model.hpp
       src/search_backend.hpp
       src/search_model.cpp
       src/search_model.hpp
@@ -211,18 +213,49 @@ if(AMPS_GUI)
   # The module's output directory is moved off its default, build/Amps, which
   # is the same path as the amps executable on a case-insensitive file system.
   # The C++ sources hold the models and the player that Main.qml is handed.
+  #
+  # The models derive from QAbstractListModel, whose QML type is in
+  # QtQml.Models, so the module depends on that. Without it Qt 6.8's qmllint
+  # cannot follow the models' base classes to QObject, and warns wherever one
+  # is used as an object, as a Connections target.
   qt_add_qml_module(amps
     URI Amps
+    DEPENDENCIES QtQml.Models
     QML_FILES ${amps_qml_files}
     RESOURCES ${amps_qml_resources}
-    SOURCES ${amps_search_sources}
-            src/dummy_player.cpp src/dummy_player.hpp
-            src/playlist_model.cpp src/playlist_model.hpp
+    SOURCES ${amps_model_sources}
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/Amps)
+
+  # The QML is compiled to bytecode only, not to C++ as well. The C++ calls
+  # into Qt's private interface, which binds amps to the exact Qt release it
+  # was built against: the Linux packages, which use the distribution's Qt,
+  # would stop working at its next update. The bytecode carries a version Qt
+  # checks when loading it, and Qt compiles the QML from source if it does not
+  # match.
+  set_target_properties(amps PROPERTIES QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
+
+  # amps_qmllint, which qt_add_qml_module defines, lints the module's own
+  # types and none of the addons, which are not part of the module. This lints
+  # them against the module as the build tree holds it, as amps will load
+  # them, so it waits for the type registrations that amps_qmllint also waits
+  # for.
+  set(amps_qml_addons ${amps_qml_resources})
+  list(FILTER amps_qml_addons INCLUDE REGEX "\\.qml$")
+  add_custom_target(amps_qmllint_addons
+    COMMAND $<TARGET_FILE:Qt6::qmllint> --max-warnings 0 -I ${CMAKE_CURRENT_BINARY_DIR}/qml ${amps_qml_addons}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Linting the bundled addons' QML"
+    VERBATIM)
+  add_dependencies(amps_qmllint_addons all_qmltyperegistrations)
+
   target_sources(amps PRIVATE src/amps_gui.cpp)
   target_compile_definitions(amps PRIVATE AMPS_GUI)
   target_link_libraries(amps PRIVATE Qt6::Quick)
 endif()
+
+# After the sources from src are all in: cmake/warnings.cmake says why.
+include(cmake/warnings.cmake)
+amps_target_warnings(amps)
 
 # ---- Coverage ----
 
@@ -245,22 +278,63 @@ endif()
 # ---- Tests ----
 
 # Smoke tests of the executable, and a test suite for what can be tested apart
-# from the window. Running amps without arguments starts the window when there
-# is one, which nobody closes, so that test needs AMPS_GUI off. --help and
-# --version exercise the CLI11 module as well as the build.
+# from the window. --help and --version exercise the CLI11 module as well as
+# the build.
+#
+# Without the GUI, amps run without arguments starts and stops. With it, it
+# opens the window, which amps.gui has it close again after a few seconds. The
+# offscreen platform plugin needs no display, so the test runs on a CI runner
+# on every platform alike; what it leaves out is the native platform plugin
+# and the GPU, which are not what it is after. What it is after is the QML: a
+# missing import or plugin, or an error in a binding, is reported as a warning
+# rather than stopping amps, so the message pattern marks every warning and
+# the test fails on the mark. That catches, for instance, an icon Qt has no
+# SVG plugin to decode. Quitting rather than killing amps also exercises the
+# tear-down, when bindings still run against models going away.
 include(CTest)
 
 if(BUILD_TESTING)
-  if(NOT AMPS_GUI)
+  if(AMPS_GUI)
+    add_test(NAME amps.gui COMMAND amps --quit-after 3000)
+    # Qt on Windows writes its messages to the debugger rather than to stderr
+    # when amps has no console of its own, as under CTest, unless told
+    # otherwise; the test would then see none of them.
+    set(amps_gui_test_environment
+        QT_QPA_PLATFORM=offscreen
+        QT_FORCE_STDERR_LOGGING=1
+        "QT_MESSAGE_PATTERN=%{if-warning}amps.gui: warning: %{endif}%{if-critical}amps.gui: critical: %{endif}%{if-fatal}amps.gui: fatal: %{endif}%{message}"
+    )
+    if(APPLE)
+      # The offscreen plugin's theme asks for a system font named "Sans Serif",
+      # which macOS does not have, and Core Text warns about the time it spent
+      # looking. amps asks for no font of its own, so that warning is about the
+      # plugin, not amps, and the category it comes in is switched off.
+      list(APPEND amps_gui_test_environment QT_LOGGING_RULES=qt.qpa.fonts.warning=false)
+    elseif(WIN32)
+      # On Windows the offscreen plugin reads fonts from a directory, by default
+      # one in Qt's installation, which Qt does not ship fonts in, and warns that
+      # it finds none. Windows' own fonts serve instead.
+      file(TO_CMAKE_PATH "$ENV{SystemRoot}/Fonts" amps_windows_fonts)
+      list(APPEND amps_gui_test_environment "QT_QPA_FONTDIR=${amps_windows_fonts}")
+    endif()
+    set_tests_properties(
+      amps.gui
+      PROPERTIES
+        ENVIRONMENT "${amps_gui_test_environment}"
+        FAIL_REGULAR_EXPRESSION "amps\\.gui: (warning|critical|fatal): "
+        TIMEOUT 60)
+  else()
     add_test(NAME amps.run COMMAND amps)
   endif()
   add_test(NAME amps.help COMMAND amps --help)
   add_test(NAME amps.version COMMAND amps --version)
 
-  # The search is Qt code, so its tests need Qt as the window does. Catch2, as
-  # libarude uses, with a main of the tests' own, which starts the Qt
-  # application the search model posts its results through.
+  # The models, the player and the search are Qt code, so their tests need Qt
+  # as the window does. Catch2, as libarude uses, with a main of the tests'
+  # own, which starts the Qt application the search model posts its results
+  # through. Qt Test only for QSignalSpy, which counts a signal's emissions.
   if(AMPS_GUI)
+    find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
     CPMAddPackage("gh:catchorg/Catch2@3.16.1")
 
     # Catch2 asks only for cxx_std_14. Built below our standard, the library
@@ -271,7 +345,7 @@ if(BUILD_TESTING)
                                             CXX_EXTENSIONS OFF)
 
     file(GLOB amps_test_sources CONFIGURE_DEPENDS test/*.cpp test/*.hpp)
-    add_executable(amps_test ${amps_test_sources} ${amps_search_sources})
+    add_executable(amps_test ${amps_test_sources} ${amps_model_sources})
     # The include root, and the project root so the tests include their
     # helpers as test/... rather than by relative path.
     target_include_directories(amps_test PRIVATE src ${PROJECT_SOURCE_DIR})
@@ -279,16 +353,19 @@ if(BUILD_TESTING)
                                                CXX_STANDARD_REQUIRED ON
                                                CXX_EXTENSIONS OFF)
     target_compile_options(amps_test PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissive->")
-    target_link_libraries(amps_test PRIVATE libarude Qt6::Core Qt6::QmlIntegration Catch2::Catch2)
+    target_link_libraries(amps_test PRIVATE libarude Qt6::Core Qt6::QmlIntegration Qt6::Test Catch2::Catch2)
+    amps_target_warnings(amps_test)
     if(AMPS_ENABLE_COVERAGE)
       target_compile_options(amps_test PRIVATE ${amps_coverage_options})
       target_link_options(amps_test PRIVATE --coverage)
     endif()
 
     # catch_discover_tests registers each test case with CTest individually.
+    # The slowest takes a few seconds; one that hangs fails after a minute
+    # rather than CTest's default of 25.
     list(APPEND CMAKE_MODULE_PATH "${Catch2_SOURCE_DIR}/extras")
     include(Catch)
-    catch_discover_tests(amps_test)
+    catch_discover_tests(amps_test PROPERTIES TIMEOUT 60)
   endif()
 endif()
 
@@ -296,10 +373,45 @@ endif()
 
 include(GNUInstallDirs)
 
-# Only amps itself is installed. The dependencies are linked in statically and
-# their own install rules are off; .github/workflows/package.yml fails if a
-# package picks up any headers or libraries.
+# Only amps itself is installed, and on Windows the Qt it runs on. The
+# dependencies are linked in statically and their own install rules are off;
+# .github/workflows/package.yml fails if a Linux package picks up any headers
+# or libraries.
 install(TARGETS amps RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+# Windows has no Qt to depend on, so amps brings its own: windeployqt copies
+# the Qt libraries and plugins amps uses into the install directory, with a
+# qt.conf telling Qt where they are. The Linux packages depend on the
+# distribution's Qt instead; cmake/packaging.cmake lists the parts of it amps
+# needs.
+#
+# windeployqt finds the QML modules to copy by scanning src/qml for imports,
+# and packaging/qml for those Qt makes itself at run time.
+# qt_generate_deploy_qml_app_script would take them from a list Qt records
+# when it finalises the target, but only for a target qt_add_executable made,
+# and amps made that way no longer compiles its import of CLI11's module.
+#
+# Without the compiler runtime, which InstallRequiredSystemLibraries below
+# installs as DLLs, where windeployqt would add Microsoft's redistributable
+# installer. Without the software OpenGL renderer: Qt Quick draws through
+# Direct3D on Windows, and the renderer would add 20 MB for machines with no
+# working graphics driver.
+if(AMPS_GUI AND WIN32)
+  qt_generate_deploy_script(
+    TARGET amps
+    OUTPUT_SCRIPT amps_deploy_script
+    CONTENT "
+qt_deploy_runtime_dependencies(
+  EXECUTABLE \"$<TARGET_FILE:amps>\"
+  GENERATE_QT_CONF
+  NO_COMPILER_RUNTIME
+  DEPLOY_TOOL_OPTIONS
+    --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/src/qml\"
+    --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/packaging/qml\"
+    --no-opengl-sw)
+")
+  install(SCRIPT ${amps_deploy_script})
+endif()
 
 # On Windows the documents go at the top of the install directory, beside bin,
 # where someone browsing Program Files would look. Elsewhere they go where the

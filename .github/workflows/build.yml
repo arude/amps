@@ -16,19 +16,32 @@ jobs:
     strategy:
       # One failing toolchain should not hide the state of the others.
       fail-fast: false
+      # Each platform builds the window against one Qt. Two build against
+      # 6.8.0, the oldest CMakeLists.txt accepts, so that minimum is one a
+      # build has met rather than one assumed; the other two against the
+      # newest release, so a change in Qt shows up here before users see it.
+      # One more builds amps without the window, so that AMPS_GUI=OFF, which
+      # nothing else builds, keeps working.
       matrix:
         include:
           - name: Linux / GCC
             os: ubuntu-latest
             cxx: g++
+            qt: 6.8.0
           - name: Linux / Clang
             os: ubuntu-latest
             cxx: clang++
+            qt: 6.12.*
           - name: Windows / MSVC
             os: windows-latest
+            qt: 6.8.0
           - name: macOS / AppleClang
             os: macos-latest
             cxx: clang++
+            qt: 6.12.*
+          - name: Linux / GCC, no window
+            os: ubuntu-latest
+            cxx: g++
 
     steps:
       - uses: actions/checkout@v4
@@ -40,11 +53,32 @@ jobs:
       - if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
 
-      # No Qt on the runners yet, so the window is left out; see AMPS_GUI.
+      # Qt's own binaries rather than a package manager's, so that every
+      # platform gets the exact release the matrix asks for: no distribution
+      # ships both 6.8.0 and the newest. The installed packages are checked
+      # against the distributions' own Qt in package.yml.
+      # Their default set of modules has everything amps needs, the SVG image
+      # plugin included. Qt Gui's CMake package wants the OpenGL and EGL
+      # headers, which the Linux runners lack.
+      - if: runner.os == 'Linux' && matrix.qt
+        name: Install Qt's build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgl-dev libegl-dev libxkbcommon-dev
+
+      - if: matrix.qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ matrix.qt }}
+          cache: true
+
       - name: Configure
         shell: bash
         run: |
-          args=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DAMPS_GUI=OFF)
+          args=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug)
+          if [ -n "${{ matrix.qt }}" ]; then
+            args+=("-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR")
+          else
+            args+=(-DAMPS_GUI=OFF)
+          fi
           if [ -n "${{ matrix.cxx }}" ]; then
             args+=(-DCMAKE_CXX_COMPILER=${{ matrix.cxx }})
           fi
@@ -53,6 +87,22 @@ jobs:
       - name: Build
         run: cmake --build build
 
-      # The smoke tests registered in CMakeLists.txt.
+      # The module's own types, then the bundled addons, which amps_qmllint
+      # leaves out; CMakeLists.txt says why. Each Qt's qmllint finds
+      # something different, so every job lints, not only one.
+      #
+      # .qmllint.ini has qmllint fail on a warning, but Qt 6.8.0's qmllint
+      # reads that limit only from its command line, which amps_qmllint gives
+      # no way to set. So the step fails on a warning in the output instead,
+      # whichever Qt printed it.
+      - if: matrix.qt
+        name: Lint QML
+        shell: bash
+        run: |
+          cmake --build build --target amps_qmllint amps_qmllint_addons 2>&1 | tee build/qmllint.log
+          ! grep -E '^(Warning|Error):' build/qmllint.log
+
+      # The smoke tests registered in CMakeLists.txt and, with the window, the
+      # Catch2 suite in test/.
       - name: Test
         run: ctest --test-dir build --output-on-failure

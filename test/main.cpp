@@ -15,8 +15,27 @@
 #include <QCoreApplication>
 #include <QLocale>
 
+#if (defined _MSC_VER) && (defined _DEBUG)
+  #include <crtdbg.h>
+  #include <cstdlib>
+  #include <initializer_list>
+#endif // #if (defined _MSC_VER) && (defined _DEBUG)
+
 auto main(int argc, char** argv) -> int
 {
+#if (defined _MSC_VER) && (defined _DEBUG)
+  // A check in MSVC's debug runtime that fails, such as the standard library's
+  // of a sort's comparison, opens a dialog and waits for someone to close it:
+  // under CTest, until the test times out, with nothing in its output. Written
+  // to stderr instead, the report shows in the output, and the test ends.
+  for(const auto report_type : {_CRT_WARN, _CRT_ERROR, _CRT_ASSERT})
+  {
+    _CrtSetReportMode(report_type, _CRTDBG_MODE_FILE);
+    _CrtSetReportFile(report_type, _CRTDBG_FILE_STDERR);
+  }
+  _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+#endif // #if (defined _MSC_VER) && (defined _DEBUG)
+
   // The search model hands its results back through the event loop, which
   // needs an application object.
   auto app = QCoreApplication{argc, argv};

@@ -106,7 +106,8 @@ auto make_dummy_catalogue(const std::size_t count) -> std::vector<media_entry>
   entries.reserve(count);
   for(auto id = std::uint64_t{1}; id <= count; ++id)
   {
-    auto entry = media_entry{.id = id};
+    auto entry = media_entry{};
+    entry.id = id;
     const auto roll = below(10);
     if(roll < 7)
     {

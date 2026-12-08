@@ -108,9 +108,12 @@ ThemedDialog {
                     width: parent.width
                     sourceComponent: root.page.page
 
+                    // A cast rather than instanceof, which qmllint does not
+                    // take to narrow the type of item.
                     onLoaded: {
-                        if (item instanceof AddonPage)
-                            item.addon = Qt.binding(() => root.page.addon);
+                        const addon_page = item as AddonPage;
+                        if (addon_page)
+                            addon_page.addon = Qt.binding(() => root.page.addon);
                     }
                 }
             }

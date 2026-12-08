@@ -9,7 +9,9 @@
 # A Linux package records the library versions of the distribution it was
 # built on as its dependencies, and installs on that release and later ones.
 # Build it on the oldest release it is meant for; .github/workflows/package.yml
-# says which releases those are.
+# says which releases those are. With the window, the Linux packages depend on
+# the distribution's Qt, and the Windows installer carries its own; see the
+# install rules in CMakeLists.txt.
 
 # ---- What goes in ----
 
@@ -44,6 +46,28 @@ set(CPACK_DEBIAN_PACKAGE_SECTION video)
 # Depends is worked out from the libraries the binary links, by dpkg-shlibdeps.
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 
+# What the window loads at run time rather than links, which dpkg-shlibdeps
+# cannot see: the QML modules the UI imports and those they import in turn,
+# each a package of its own on Ubuntu, the SVG plugin for the icons, and the
+# platform plugins, xcb for X11 among them. The Wayland plugin is recommended
+# rather than required, since xcb also runs under Wayland, through XWayland.
+# CPack adds what dpkg-shlibdeps finds to these.
+if(AMPS_GUI)
+  set(amps_debian_depends
+      qml6-module-qtqml
+      qml6-module-qtqml-models
+      qml6-module-qtqml-workerscript
+      qml6-module-qtquick
+      qml6-module-qtquick-controls
+      qml6-module-qtquick-layouts
+      qml6-module-qtquick-templates
+      qml6-module-qtquick-window
+      qt6-qpa-plugins
+      qt6-svg-plugins)
+  list(JOIN amps_debian_depends ", " CPACK_DEBIAN_PACKAGE_DEPENDS)
+  set(CPACK_DEBIAN_PACKAGE_RECOMMENDS qt6-wayland)
+endif()
+
 # ---- RPM ----
 
 # The file name is the conventional amps-<version>-<release>.<dist>.<arch>.rpm,
@@ -55,6 +79,14 @@ set(CPACK_RPM_PACKAGE_LICENSE AGPL-3.0-or-later)
 
 # CPack's RPM generator does not fall back on CPACK_PACKAGE_DESCRIPTION.
 set(CPACK_RPM_PACKAGE_DESCRIPTION "${CPACK_PACKAGE_DESCRIPTION}")
+
+# What the window loads at run time rather than links, which rpmbuild cannot
+# see: the QML modules, which Fedora packages together in qt6-qtdeclarative,
+# and the SVG plugin for the icons. The platform plugins come with the Qt Gui
+# library amps links.
+if(AMPS_GUI)
+  set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtdeclarative, qt6-qtsvg")
+endif()
 
 # ---- Windows Installer ----
 

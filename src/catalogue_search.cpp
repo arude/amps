@@ -16,6 +16,7 @@
 #include <QString>
 #include <QStringMatcher>
 #include <QStringView>
+#include <QtGlobal>
 #include <QtTypes>
 
 #include <Qt>
@@ -54,6 +55,53 @@ auto ranks(const std::span<const std::size_t> order) -> std::vector<std::size_t>
   return result;
 }
 
+// Whether Qt's sort keys order titles as its collator does. Before Qt 6.12, a
+// key on Windows is twice the length of what Windows writes into it, and
+// comparing two keys reads the half nobody wrote (QTBUG-88704). The order then
+// differs from one comparison to the next, and std::sort may run off the end
+// of the range.
+#if (defined _WIN32)
+inline constexpr auto sort_keys_work = QT_VERSION >= QT_VERSION_CHECK(6, 12, 0);
+#else
+inline constexpr auto sort_keys_work = true;
+#endif // #if (defined _WIN32)
+
+// The catalogue's entries in name order: their titles as the locale collates
+// them, ignoring case, and in catalogue order where two collate alike.
+auto name_order(const std::span<const amps::media_entry> catalogue) -> std::vector<std::size_t>
+{
+  auto collator = QCollator{};
+  collator.setCaseSensitivity(Qt::CaseInsensitive);
+  const auto titles = catalogue |
+                      std::views::transform(
+                        [](const amps::media_entry& entry) -> QString { return QString::fromStdString(entry.title); }) |
+                      std::ranges::to<std::vector>();
+  auto order = std::views::iota(std::size_t{0}, catalogue.size()) | std::ranges::to<std::vector>();
+  const auto before = [](const int result, const std::size_t lhs, const std::size_t rhs) -> bool
+  { return result != 0 ? result < 0 : lhs < rhs; };
+  if constexpr(sort_keys_work)
+  {
+    // Sort keys turn each comparison into a byte compare, where
+    // QCollator::compare() would collate both titles afresh every time.
+    const auto keys =
+      titles |
+      std::views::transform([&collator](const QString& title) -> QCollatorSortKey { return collator.sortKey(title); }) |
+      std::ranges::to<std::vector>();
+    std::ranges::sort(
+      order,
+      [&keys, &before](const std::size_t lhs, const std::size_t rhs) -> bool
+      { return before(keys[lhs].compare(keys[rhs]), lhs, rhs); });
+  }
+  else
+  {
+    std::ranges::sort(
+      order,
+      [&collator, &titles, &before](const std::size_t lhs, const std::size_t rhs) -> bool
+      { return before(collator.compare(titles[lhs], titles[rhs]), lhs, rhs); });
+  }
+  return order;
+}
+
 } // namespace
 
 namespace amps
@@ -81,9 +129,12 @@ auto catalogue_search::rows(
   {
     return {};
   }
-  return matches_ |
-         std::views::drop(offset) |
-         std::views::take(limit) |
+  // Clamped here rather than left to views::drop() and views::take(), which
+  // take signed counts: a limit of SIZE_MAX, meaning every match, would turn
+  // negative on the way.
+  const auto first = std::min(offset, matches_.size());
+  const auto count = std::min(limit, matches_.size() - first);
+  return std::span{matches_}.subspan(first, count) |
          std::views::transform([this](const std::size_t entry) -> media_entry { return catalogue_[entry]; }) |
          std::ranges::to<std::vector>();
 }
@@ -115,23 +166,7 @@ auto catalogue_search::build() -> void
   }
   starts_.push_back(folded_.size());
 
-  // Sort keys turn each comparison into a byte compare, where QCollator::compare()
-  // would collate both titles afresh every time.
-  auto collator = QCollator{};
-  collator.setCaseSensitivity(Qt::CaseInsensitive);
-  const auto keys = catalogue_ |
-                    std::views::transform(
-                      [&collator](const media_entry& entry) -> QCollatorSortKey
-                      { return collator.sortKey(QString::fromStdString(entry.title)); }) |
-                    std::ranges::to<std::vector>();
-  auto order = std::views::iota(std::size_t{0}, catalogue_.size()) | std::ranges::to<std::vector>();
-  std::ranges::sort(
-    order,
-    [&keys](const std::size_t lhs, const std::size_t rhs) -> bool
-    {
-      const auto result = keys[lhs].compare(keys[rhs]);
-      return result != 0 ? result < 0 : lhs < rhs;
-    });
+  auto order = name_order(catalogue_);
   name_rank_ = ranks(order);
 
   // Stable, so that entries added on the same day stay in name order. The
