@@ -94,13 +94,20 @@ jobs:
 
       # Windows has no Qt of its own, so the installer brings the one amps is
       # built against; windeployqt copies it in, as the install rules in
-      # CMakeLists.txt say. It is 6.10, not the newest: from 6.11 on, Qt lays
-      # out its Windows downloads in a way aqt 3.3, the newest release, which
-      # install-qt-action runs, cannot read.
+      # CMakeLists.txt say. It is 6.12 or newer: before 6.12, QCollator's sort
+      # keys are broken on Windows (QTBUG-88704), and amps compares titles the
+      # slower way instead (sort_keys_work in src/catalogue_search.cpp). From
+      # 6.11 on, Qt lays out its Windows downloads in a way that aqtinstall
+      # 3.3.0, the newest release, cannot read, so install-qt-action installs
+      # aqt from a commit on its master branch that can. The commit is pinned,
+      # so a later change on that branch cannot change the installer unseen.
+      # Once a release can read the layout, drop aqtsource and name the
+      # release in aqtversion.
       - if: runner.os == 'Windows'
         uses: jurplel/install-qt-action@v4
         with:
-          version: 6.10.*
+          version: 6.12.*
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
           cache: true
 
       # The tests run in build.yml; only what ships is built here.
