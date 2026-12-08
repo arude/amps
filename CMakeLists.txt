@@ -116,12 +116,26 @@ endif()
 
 # ---- Create executable ----
 
-add_executable(amps src/main.cpp src/amps_app.cpp)
+# With the window, qt_add_executable, so that Qt finalises amps and records the
+# QML imports the Windows install deploys.
+#
+# A command made with function() runs under the policies in effect where it
+# was defined, and Qt's CMake package sets them for CMake 3.21. CMP0155, which
+# scans C++20 sources for imports, came in 3.28, so a target qt_add_executable
+# makes is never scanned and cannot import CLI11's module. Scanning is asked
+# for on the target instead, and only where the module is built: asked for
+# without a scanning rule, CMake refuses to configure.
+if(AMPS_GUI)
+  qt_add_executable(amps src/main.cpp src/amps_app.cpp)
+else()
+  add_executable(amps src/main.cpp src/amps_app.cpp)
+endif()
 # The include root, which docs/cpp-conventions.md has includes start from.
 target_include_directories(amps PRIVATE src)
 set_target_properties(amps PROPERTIES CXX_STANDARD ${AMPS_CXX_STANDARD}
                                       CXX_STANDARD_REQUIRED ON
-                                      CXX_EXTENSIONS OFF)
+                                      CXX_EXTENSIONS OFF
+                                      CXX_SCAN_FOR_MODULES ${amps_cli11_module})
 target_compile_options(amps PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissive->")
 target_compile_definitions(amps PRIVATE AMPS_VERSION="${PROJECT_VERSION}"
                                          $<$<BOOL:${amps_cli11_module}>:AMPS_CLI11_MODULE>)
@@ -218,13 +232,36 @@ if(AMPS_GUI)
   # QtQml.Models, so the module depends on that. Without it Qt 6.8's qmllint
   # cannot follow the models' base classes to QObject, and warns wherever one
   # is used as an object, as a Connections target.
+  #
+  # It depends on QtQuick.Controls too, which nothing in src/qml imports: Qt
+  # Quick Controls' attached ToolTip builds its tooltip from QML of its own,
+  # which does. The dependency is not for the build but for qmlimportscanner,
+  # which follows it to list QtQuick.Controls among the modules the Windows
+  # install deploys. The scanner finds the module's qmldir only on its import
+  # path, which for an executable holds the build directory and not the moved
+  # output directory's parent, so that is added.
+  #
+  # Qt scans for QML imports twice: when configuring, to link in the QML
+  # plugins of a static Qt, and when building, for the list the Windows install
+  # deploys. With a shared Qt the first links nothing, and off Windows the
+  # second goes unused. Neither runs where neither is of use: Debian's Qt, and
+  # Ubuntu's with it, leaves its QML plugins' targets undefined, and the first
+  # scan warns about every plugin it finds.
+  get_target_property(amps_qt_type Qt6::Core TYPE)
+  if(amps_qt_type STREQUAL "SHARED_LIBRARY" AND NOT WIN32)
+    set(amps_qml_import_scan NO_IMPORT_SCAN)
+  else()
+    set(amps_qml_import_scan "")
+  endif()
   qt_add_qml_module(amps
     URI Amps
-    DEPENDENCIES QtQml.Models
+    ${amps_qml_import_scan}
+    DEPENDENCIES QtQml.Models QtQuick.Controls
     QML_FILES ${amps_qml_files}
     RESOURCES ${amps_qml_resources}
     SOURCES ${amps_model_sources}
-    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/Amps)
+    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/Amps
+    IMPORT_PATH ${CMAKE_CURRENT_BINARY_DIR}/qml)
 
   # The QML is compiled to bytecode only, not to C++ as well. The C++ calls
   # into Qt's private interface, which binds amps to the exact Qt release it
@@ -379,17 +416,17 @@ include(GNUInstallDirs)
 # or libraries.
 install(TARGETS amps RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
-# Windows has no Qt to depend on, so amps brings its own: windeployqt copies
-# the Qt libraries and plugins amps uses into the install directory, with a
+# Windows has no Qt to depend on, so amps brings its own: Qt's deployment
+# script copies the QML modules amps imports, and windeployqt the Qt libraries
+# and plugins amps and those modules use, into the install directory, with a
 # qt.conf telling Qt where they are. The Linux packages depend on the
 # distribution's Qt instead; cmake/packaging.cmake lists the parts of it amps
 # needs.
 #
-# windeployqt finds the QML modules to copy by scanning src/qml for imports,
-# and packaging/qml for those Qt makes itself at run time.
-# qt_generate_deploy_qml_app_script would take them from a list Qt records
-# when it finalises the target, but only for a target qt_add_executable made,
-# and amps made that way no longer compiles its import of CLI11's module.
+# The QML modules are those Qt recorded when it finalised amps: what
+# qmlimportscanner finds amps' QML importing, and the modules those import in
+# turn and depend on. qt_add_qml_module above says why amps' own module
+# depends on QtQuick.Controls.
 #
 # Without the compiler runtime, which InstallRequiredSystemLibraries below
 # installs as DLLs, where windeployqt would add Microsoft's redistributable
@@ -397,19 +434,11 @@ install(TARGETS amps RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 # Direct3D on Windows, and the renderer would add 20 MB for machines with no
 # working graphics driver.
 if(AMPS_GUI AND WIN32)
-  qt_generate_deploy_script(
+  qt_generate_deploy_qml_app_script(
     TARGET amps
     OUTPUT_SCRIPT amps_deploy_script
-    CONTENT "
-qt_deploy_runtime_dependencies(
-  EXECUTABLE \"$<TARGET_FILE:amps>\"
-  GENERATE_QT_CONF
-  NO_COMPILER_RUNTIME
-  DEPLOY_TOOL_OPTIONS
-    --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/src/qml\"
-    --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/packaging/qml\"
-    --no-opengl-sw)
-")
+    NO_COMPILER_RUNTIME
+    DEPLOY_TOOL_OPTIONS --no-opengl-sw)
   install(SCRIPT ${amps_deploy_script})
 endif()
 
