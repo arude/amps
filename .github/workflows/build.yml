@@ -128,9 +128,10 @@ jobs:
 
     steps:
       # The image has no compiler. git is for CPM, which clones the
-      # dependencies, and lets checkout make a real repository. The QML modules
-      # and the SVG plugin are what the window loads at run time, as
-      # cmake/packaging.cmake lists for the deb.
+      # dependencies, and lets checkout make a real repository; patch is for
+      # the patches CPM applies to some of them. The QML modules and the SVG
+      # plugin are what the window loads at run time, as cmake/packaging.cmake
+      # lists for the deb.
       #
       # CMake comes from trixie-backports, as README.md tells anyone building
       # on Debian 13 to get it, since trixie's own is 3.31. Taking it from
@@ -144,7 +145,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends -t trixie-backports cmake
           apt-get install -y --no-install-recommends \
-            g++ ninja-build git ca-certificates \
+            g++ ninja-build git ca-certificates patch \
             qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
             qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
             qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
