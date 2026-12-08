@@ -19,6 +19,7 @@
 #include "arude/exception.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_range_equals.hpp>
 
 #include <QAbstractItemModel>
 #include <QMetaObject>
@@ -69,12 +70,11 @@ auto expected_ids(const std::vector<amps::media_entry>& catalogue, const amps::s
   return result;
 }
 
-// The first batch of expected_ids().
-auto first_batch(std::vector<std::uint64_t> all) -> std::vector<std::uint64_t>
-{
-  all.resize(std::min(all.size(), amps::search_model::batch_size));
-  return all;
-}
+// The first batch of expected_ids(). A view rather than a copy: GCC 14, in an
+// optimised build, warns of a null dereference inside the copy of a vector
+// passed by value here, which -Werror makes fatal.
+auto first_batch(const std::span<const std::uint64_t> all) -> std::span<const std::uint64_t>
+{ return all.first(std::min(all.size(), amps::search_model::batch_size)); }
 
 // Counts the model's resets.
 class reset_counter final
@@ -173,7 +173,7 @@ TEST_CASE("search_model searches from the third character on")
   const auto expected = expected_ids(catalogue, {.text = "mid"});
   REQUIRE(expected.size() > amps::search_model::batch_size);
   CHECK(std::cmp_equal(model.match_count(), expected.size()));
-  CHECK(ids(model) == first_batch(expected));
+  CHECK_THAT(ids(model), Catch::Matchers::RangeEquals(first_batch(expected)));
 }
 
 TEST_CASE("search_model loads the rest of the matches a batch at a time")
@@ -258,7 +258,7 @@ TEST_CASE("search_model shows only the last of changes made faster than it searc
   const auto expected =
     expected_ids(catalogue, {.text = "harb", .order = amps::search_order::date_added, .video = false});
   CHECK(std::cmp_equal(model.match_count(), expected.size()));
-  CHECK(ids(model) == first_batch(expected));
+  CHECK_THAT(ids(model), Catch::Matchers::RangeEquals(first_batch(expected)));
   // The searches before were dropped, not shown on the way.
   CHECK(resets.count() == 1);
 }
@@ -280,7 +280,8 @@ TEST_CASE("search_model drops the results of a search replaced after it finished
   model.query("harb");
   REQUIRE(wait_for_search(model));
 
-  CHECK(ids(model) == first_batch(expected_ids(catalogue, {.text = "harb"})));
+  const auto expected = expected_ids(catalogue, {.text = "harb"});
+  CHECK_THAT(ids(model), Catch::Matchers::RangeEquals(first_batch(expected)));
   CHECK(resets.count() == 1);
 }
 

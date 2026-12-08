@@ -13,6 +13,11 @@ Advanced Media Playlist System
 Requires CMake 4.2 or newer, Ninja, and a C++23-capable toolchain. The first
 configure downloads libarude, CLI11 and their dependencies through CPM.
 
+On Debian 13 the distribution's CMake, 3.31, is too old, but trixie-backports
+has 4.3.4: with backports enabled, `sudo apt install -t trixie-backports cmake`.
+The rest of Debian 13's toolchain serves as it is, GCC 14 and Qt 6.8.2
+included, and CI builds with it.
+
 CLI11 is imported as a C++20 module where the toolchain can build one: GCC 15+,
 Clang 16+ with `clang-scan-deps`, or MSVC, under Ninja. Elsewhere it falls back
 to CLI11's headers: notably on Apple's Xcode clang, which ships no
