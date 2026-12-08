@@ -104,5 +104,16 @@ set(CPACK_RESOURCE_FILE_LICENSE "${PROJECT_BINARY_DIR}/LICENSE.txt")
 
 set(CPACK_WIX_PATCH_FILE "${PROJECT_SOURCE_DIR}/packaging/wix_path.xml")
 set(CPACK_WIX_PROPERTY_ARPURLINFOABOUT "${CPACK_PACKAGE_HOMEPAGE_URL}")
+set(CPACK_WIX_PRODUCT_ICON "${PROJECT_SOURCE_DIR}/packaging/amps.ico")
+
+# A Start menu shortcut to amps.exe, named amps, which takes its icon from the
+# executable. It goes straight into the Start menu rather than into a folder
+# of its own, as one shortcut needs no folder, and Windows lists the
+# uninstaller under Installed apps anyway. No desktop shortcut: the installer
+# should not decide what goes on someone's desktop. The WIX generator is the
+# only one of the three that reads this; the Linux packages install no desktop
+# entry yet.
+set(CPACK_PACKAGE_EXECUTABLES amps amps)
+set(CPACK_WIX_PROGRAM_MENU_FOLDER .)
 
 include(CPack)

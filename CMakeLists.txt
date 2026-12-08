@@ -288,11 +288,66 @@ if(AMPS_GUI)
   target_sources(amps PRIVATE src/amps_gui.cpp)
   target_compile_definitions(amps PRIVATE AMPS_GUI)
   target_link_libraries(amps PRIVATE Qt6::Quick)
+
+  # On Windows amps is a GUI-subsystem program, so that started from the Start
+  # menu or Explorer it opens no console window beside its own. Qt links in a
+  # WinMain that calls main() for any WIN32_EXECUTABLE target. Elsewhere the
+  # property does nothing.
+  set_target_properties(amps PROPERTIES WIN32_EXECUTABLE ON)
 endif()
 
 # After the sources from src are all in: cmake/warnings.cmake says why.
 include(cmake/warnings.cmake)
 amps_target_warnings(amps)
+
+# ---- Windows ----
+
+if(WIN32)
+  set(amps_windows_targets amps)
+
+  # The command line still works with amps a GUI-subsystem program. Started
+  # from a console, amps attaches to it, as attach_parent_console() in
+  # main.cpp says, and handed pipes, as by CTest or a shell's redirection, it
+  # writes to those. But cmd and PowerShell neither wait for a GUI program nor
+  # keep its exit code, so amps.com, a console program, goes beside amps.exe
+  # to start it and wait for it. The shells find amps.com first, as .com comes
+  # before .exe in PATHEXT.
+  #
+  # amps.com has amps' name, so it needs a PDB name of its own, or the two
+  # would write the same file, and no incremental linking, for the same reason
+  # about the .ilk file.
+  if(AMPS_GUI)
+    add_executable(amps_console src/console_launcher.cpp)
+    set_target_properties(
+      amps_console
+      PROPERTIES OUTPUT_NAME amps
+                 SUFFIX .com
+                 PDB_NAME amps_console
+                 CXX_STANDARD ${AMPS_CXX_STANDARD}
+                 CXX_STANDARD_REQUIRED ON
+                 CXX_EXTENSIONS OFF)
+    target_compile_options(amps_console PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissive->")
+    target_link_options(amps_console PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/INCREMENTAL:NO>")
+    target_link_libraries(amps_console PRIVATE libarude)
+    amps_target_warnings(amps_console)
+    list(APPEND amps_windows_targets amps_console)
+  endif()
+
+  # The resources give both executables the icon Explorer, the Start menu
+  # shortcut and the taskbar show, and the version the Properties dialog
+  # shows. Qt takes the icon named IDI_ICON1 as its windows' default icon,
+  # which the taskbar shows. packaging/amps.svg is the icon's source.
+  #
+  # The definitions leave out the min and max macros, which break std::min
+  # and std::max in any header after <windows.h>, and the parts of it amps
+  # never uses.
+  set(amps_icon "${PROJECT_SOURCE_DIR}/packaging/amps.ico")
+  configure_file(packaging/amps.rc.in amps.rc @ONLY)
+  foreach(target IN LISTS amps_windows_targets)
+    target_sources(${target} PRIVATE "${PROJECT_BINARY_DIR}/amps.rc")
+    target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  endforeach()
+endif()
 
 # ---- Coverage ----
 
@@ -334,8 +389,9 @@ if(BUILD_TESTING)
   if(AMPS_GUI)
     add_test(NAME amps.gui COMMAND amps --quit-after 3000)
     # Qt on Windows writes its messages to the debugger rather than to stderr
-    # when amps has no console of its own, as under CTest, unless told
-    # otherwise; the test would then see none of them.
+    # when amps has no console, unless told otherwise; the test would then see
+    # none of them. amps is a GUI-subsystem program there, so it has a console
+    # only when CTest has one to attach to, which on a CI runner it may not.
     set(amps_gui_test_environment
         QT_QPA_PLATFORM=offscreen
         QT_FORCE_STDERR_LOGGING=1
@@ -365,6 +421,21 @@ if(BUILD_TESTING)
   endif()
   add_test(NAME amps.help COMMAND amps --help)
   add_test(NAME amps.version COMMAND amps --version)
+
+  # The output is checked rather than only the exit code, so that the version
+  # still comes out of amps on Windows, where it is a GUI-subsystem program.
+  string(REPLACE "." "\\." amps_version_pattern "${PROJECT_VERSION}")
+  set_tests_properties(amps.version PROPERTIES PASS_REGULAR_EXPRESSION "${amps_version_pattern}")
+
+  # amps.com, which starts amps.exe from a console: what amps.exe prints comes
+  # out of it, and the exit code of a command line CLI11 rejects comes back
+  # through it.
+  if(TARGET amps_console)
+    add_test(NAME amps.console.version COMMAND amps_console --version)
+    add_test(NAME amps.console.exit_code COMMAND amps_console --no-such-option)
+    set_tests_properties(amps.console.version PROPERTIES PASS_REGULAR_EXPRESSION "${amps_version_pattern}")
+    set_tests_properties(amps.console.exit_code PROPERTIES WILL_FAIL ON)
+  endif()
 
   # The models, the player and the search are Qt code, so their tests need Qt
   # as the window does. Catch2, as libarude uses, with a main of the tests'
@@ -410,11 +481,14 @@ endif()
 
 include(GNUInstallDirs)
 
-# Only amps itself is installed, and on Windows the Qt it runs on. The
-# dependencies are linked in statically and their own install rules are off;
-# .github/workflows/package.yml fails if a Linux package picks up any headers
-# or libraries.
+# Only amps itself is installed, and on Windows amps.com and the Qt amps runs
+# on. The dependencies are linked in statically and their own install rules
+# are off; .github/workflows/package.yml fails if a Linux package picks up any
+# headers or libraries.
 install(TARGETS amps RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+if(TARGET amps_console)
+  install(TARGETS amps_console RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
 
 # Windows has no Qt to depend on, so amps brings its own: Qt's deployment
 # script copies the QML modules amps imports, and windeployqt the Qt libraries

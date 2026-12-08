@@ -231,8 +231,9 @@ jobs:
         name: Install
         run: dnf install -y ./packages/*.rpm
 
-      # Also checks what the MSI adds beyond copying amps.exe: the MSVC
-      # runtime beside it, and its directory on the system PATH.
+      # Also checks what the MSI adds beyond copying amps.exe: amps.com and
+      # the MSVC runtime beside it, its directory on the system PATH, and the
+      # Start menu shortcut, which is for all users, as the install is.
       - if: matrix.extension == 'msi'
         name: Install
         shell: pwsh
@@ -241,7 +242,12 @@ jobs:
           $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v install.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 50; throw "msiexec /i failed: $($p.ExitCode)" }
           $bin = Join-Path $env:ProgramFiles amps\bin
+          if (-not (Test-Path (Join-Path $bin amps.com))) { throw 'amps.com was not installed' }
           if (-not (Test-Path (Join-Path $bin vcruntime140.dll))) { throw 'The MSVC runtime was not installed' }
+          $shortcut = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\amps.lnk'
+          if (-not (Test-Path $shortcut)) { throw "The Start menu shortcut $shortcut was not installed" }
+          $target = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).TargetPath
+          if ($target -ne (Join-Path $bin amps.exe)) { throw "The Start menu shortcut points to $target, not amps.exe" }
           $path = [Environment]::GetEnvironmentVariable('PATH', 'Machine') -split ';'
           if ($path -notcontains $bin) { throw "$bin is not on the system PATH" }
           # The system PATH reaches new sessions, not the steps that follow.
@@ -251,17 +257,51 @@ jobs:
       # for the UI to load. Linux draws offscreen, as there is no display;
       # Windows on its own platform plugin, which is the one windeployqt
       # deploys.
+      #
+      # On Windows this runs amps.exe by its full name, so that what comes
+      # out is what a GUI-subsystem program writes to the pipes it is handed;
+      # amps.com is run in the next step.
       - name: Run
         run: |
+          amps=amps
           if [ "$RUNNER_OS" = Linux ]; then
             export QT_QPA_PLATFORM=offscreen
+          else
+            amps=amps.exe
           fi
-          amps --version
-          amps --quit-after 3000 2>&1 | tee gui.log
+          version=$("$amps" --version)
+          echo "$version"
+          if [ -z "$version" ]; then
+            echo "::error::amps --version printed nothing"
+            exit 1
+          fi
+          "$amps" --quit-after 3000 2>&1 | tee gui.log
           if grep -E 'amps\.gui: (warning|critical|fatal): ' gui.log; then
             echo "::error::amps reported a problem starting its window"
             exit 1
           fi
+
+      # PowerShell and cmd take amps.com before amps.exe, as .com comes first
+      # in PATHEXT, so this is amps as typed into a console. amps.com has to
+      # pass on what amps.exe prints and the exit code it returns.
+      - if: matrix.extension == 'msi'
+        name: Run from a console
+        shell: pwsh
+        run: |
+          # The exit codes are checked here rather than stopping the step.
+          $PSNativeCommandUseErrorActionPreference = $false
+          $command = (Get-Command amps).Source
+          if ([IO.Path]::GetFileName($command) -ne 'amps.com') { throw "amps runs $command rather than amps.com" }
+          $version = amps --version
+          if ($LASTEXITCODE -ne 0 -or -not $version) { throw "amps --version failed: $LASTEXITCODE" }
+          $version
+          amps --no-such-option 2>$null
+          if ($LASTEXITCODE -eq 0) { throw 'amps.com returned 0 for a command line amps rejects' }
+          amps --quit-after 3000 2>&1 | Tee-Object -FilePath console.log
+          if ($LASTEXITCODE -ne 0) { throw "amps --quit-after failed: $LASTEXITCODE" }
+          if (Select-String -Path console.log -Pattern 'amps\.gui: (warning|critical|fatal): ') {
+            throw 'amps reported a problem starting its window'
+          }
 
       - if: matrix.extension == 'deb'
         name: Remove
@@ -287,6 +327,8 @@ jobs:
           if (Test-Path (Join-Path $env:ProgramFiles amps)) { throw 'amps is still there after uninstalling' }
           $path = [Environment]::GetEnvironmentVariable('PATH', 'Machine') -split ';'
           if ($path -contains $bin) { throw "$bin is still on the system PATH after uninstalling" }
+          $shortcut = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\amps.lnk'
+          if (Test-Path $shortcut) { throw 'The Start menu shortcut is still there after uninstalling' }
 
       - if: failure() && matrix.extension == 'msi'
         uses: actions/upload-artifact@v4

@@ -18,6 +18,11 @@
   #include <CLI/CLI.hpp>
 #endif // #if !(defined AMPS_CLI11_MODULE)
 
+// Only where attach_parent_console() below has anything to do.
+#if (defined _WIN32) && (defined AMPS_GUI)
+  #include <windows.h>
+#endif // #if (defined _WIN32) && (defined AMPS_GUI)
+
 #include <cstddef>
 #include <cstdio>
 #include <print>
@@ -52,6 +57,48 @@ auto print_exception_report() noexcept -> void
   }
 }
 
+///
+/// Gives amps the console of the process that started it, where that has one.
+/// Does anything only on Windows, and only with the window.
+///
+/// There amps is a GUI-subsystem program, so that started from the Start menu
+/// or Explorer it opens no console window beside its own, and Windows gives
+/// such a program no console. Started from one, by amps.com or by a shell,
+/// amps shares it as a console program would: --help and --version print to
+/// it, Qt logs to it, and Ctrl+C there stops amps. A standard stream that was
+/// handed over, as CTest and a shell's pipes hand one over, is kept; only one
+/// that was not is connected to the console.
+///
+auto attach_parent_console() -> void
+{
+#if (defined _WIN32) && (defined AMPS_GUI)
+  static constexpr auto has_std_handle = [](const DWORD id)
+  {
+    const auto handle = GetStdHandle(id);
+    return handle != nullptr && handle != INVALID_HANDLE_VALUE;
+  };
+
+  // Asked before attaching. The C runtime set its streams up at start-up, and
+  // left those it had no handle for unusable whatever attaching changes.
+  const auto has_output = has_std_handle(STD_OUTPUT_HANDLE);
+  const auto has_error = has_std_handle(STD_ERROR_HANDLE);
+  if(AttachConsole(ATTACH_PARENT_PROCESS) == FALSE)
+  {
+    return;
+  }
+
+  auto* reopened = static_cast<std::FILE*>(nullptr);
+  if(!has_output)
+  {
+    freopen_s(&reopened, "CONOUT$", "w", stdout);
+  }
+  if(!has_error)
+  {
+    freopen_s(&reopened, "CONOUT$", "w", stderr);
+  }
+#endif // #if (defined _WIN32) && (defined AMPS_GUI)
+}
+
 } // namespace
 
 ///
@@ -65,6 +112,8 @@ auto print_exception_report() noexcept -> void
 ///
 auto main(const int argc, char** argv) -> int
 {
+  attach_parent_console();
+
   try
   {
     auto cli = CLI::App{"Advanced Media Playlist System", "amps"};

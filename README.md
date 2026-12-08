@@ -94,7 +94,10 @@ has three installers:
 - **Ubuntu 26.04 or newer:** `sudo apt install ./amps_<version>_amd64.deb`
 - **Fedora 44 or newer:** `sudo dnf install ./amps-<version>-1.fc44.x86_64.rpm`
 - **Windows 10 or newer:** run `amps-<version>-win64.msi`. It installs to
-  `Program Files\amps` and puts amps on the `PATH`.
+  `Program Files\amps`, adds amps to the Start menu and puts amps on the
+  `PATH`. Typed into a console, `amps` runs `amps.com`, which starts the
+  window's own `amps.exe` and waits for it, so the command line behaves as it
+  does on Linux.
 
 The Linux packages use the distribution's Qt, which apt and dnf install with
 them; the Windows installer brings its own.
